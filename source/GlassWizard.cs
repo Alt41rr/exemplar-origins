@@ -40,7 +40,7 @@ namespace OriginsPackInstaller
             backButton.Click += delegate { GoBack(); };
             Get<Button>("CloseButton").Click += delegate { View.Close(); };
             Get<Button>("MinimizeButton").Click += delegate { View.WindowState = System.Windows.WindowState.Minimized; };
-            View.SourceInitialized += delegate { if (!GlassBackdrop.Apply(View)) View.Background = new SolidColorBrush(Color.FromRgb(29,26,24)); };
+
             View.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e)
             {
                 if (operation != null) { e.Cancel = true; closeWhenFinished = true; RequestCancel(); }
