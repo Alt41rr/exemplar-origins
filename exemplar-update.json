@@ -1,4 +1,6 @@
 {
-  "paused": true,
-  "message": "The first release is being prepared."
+  "versionId": "1.1.0",
+  "packUrl": "https://raw.githubusercontent.com/Alt41rr/exemplar-origins/ecf41f4d504cd8f974749b71c497e5311ec415f7/packs/Exemplar.Origins.1.1.0.mrpack",
+  "sha512": "4c67e7feb5d99ccfc26bbf43d76d417197e1f5c1f0ddf85ed82d41a7af318b1431c0dce9dcac004a53e6c60d2c8ab4da916ad069e01f6395ff63cd78952af0db",
+  "fileSize": 204751
 }
