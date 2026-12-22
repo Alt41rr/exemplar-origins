@@ -27,3 +27,7 @@ Use the 129 pinned server mod versions listed in the CSV and follow the server s
 ## Updating
 
 Publish a new version of the `.mrpack` with a new `versionId`, matching the updated server. Verify its SHA-512 and byte size before changing `exemplar-update.json`. This update file is the permanent address used by installed clients.
+
+## Installer appearance
+
+Installer 1.2.0 uses a sepia palette, rounded controls, glass-style highlights, and an original crescent-and-star emblem. Supported Windows 11 systems use a native Acrylic frame. Other systems use the opaque theme. Download the latest EXE to get the new appearance.

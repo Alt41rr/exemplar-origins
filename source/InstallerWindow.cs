@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -13,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Exemplar: Origins")]
 [assembly: AssemblyProduct("Exemplar: Origins")]
 [assembly: AssemblyDescription("Exemplar: Origins modpack installer")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace OriginsPackInstaller
 {
@@ -37,34 +38,77 @@ namespace OriginsPackInstaller
     internal sealed class InstallerWindow : Form
     {
         private enum Page { Welcome, Launcher, Instance, Review, Installing, Complete }
-        private static readonly Color Canvas = Color.FromArgb(20, 27, 25);
-        private static readonly Color Side = Color.FromArgb(24, 34, 30);
-        private static readonly Color Card = Color.FromArgb(33, 44, 39);
-        private static readonly Color SelectedCard = Color.FromArgb(43, 62, 51);
-        private static readonly Color Border = Color.FromArgb(59, 76, 66);
-        private static readonly Color TextColor = Color.FromArgb(236, 244, 238);
-        private static readonly Color Muted = Color.FromArgb(166, 187, 175);
-        private static readonly Color Accent = Color.FromArgb(135, 212, 167);
-        private static readonly Color AccentInk = Color.FromArgb(14, 46, 29);
-        private static readonly Color Warning = Color.FromArgb(247, 192, 116);
+        private static readonly Color Canvas = Color.FromArgb(25, 23, 21);
+        private static readonly Color Side = Color.FromArgb(32, 29, 26);
+        private static readonly Color Card = Color.FromArgb(47, 42, 36);
+        private static readonly Color SelectedCard = Color.FromArgb(67, 57, 45);
+        private static readonly Color Border = Color.FromArgb(104, 88, 68);
+        private static readonly Color TextColor = Color.FromArgb(241, 231, 214);
+        private static readonly Color Muted = Color.FromArgb(185, 171, 151);
+        private static readonly Color Accent = Color.FromArgb(218, 190, 147);
+        private static readonly Color AccentInk = Color.FromArgb(39, 31, 23);
+        private static readonly Color Warning = Color.FromArgb(231, 177, 108);
 
-        private sealed class WizardButton : Button
+        private static GraphicsPath Rounded(RectangleF bounds, float radius)
         {
-            protected override void OnPaint(PaintEventArgs e)
+            float d = Math.Min(radius * 2, Math.Min(bounds.Width, bounds.Height));
+            var path = new GraphicsPath();
+            path.AddArc(bounds.Left, bounds.Top, d, d, 180, 90);
+            path.AddArc(bounds.Right-d, bounds.Top, d, d, 270, 90);
+            path.AddArc(bounds.Right-d, bounds.Bottom-d, d, d, 0, 90);
+            path.AddArc(bounds.Left, bounds.Bottom-d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        private static void RoundControl(Control control, int radius)
+        {
+            if (control.Width < 2 || control.Height < 2) return;
+            using (var path = Rounded(new RectangleF(0, 0, control.Width, control.Height), radius))
             {
-                if (Enabled) { base.OnPaint(e); return; }
-                using (var background = new SolidBrush(Card))
-                using (var outline = new Pen(Border))
-                {
-                    e.Graphics.FillRectangle(background, ClientRectangle);
-                    e.Graphics.DrawRectangle(outline, 0, 0, Width - 1, Height - 1);
-                }
-                TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Muted,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
-                    TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                var old = control.Region;
+                control.Region = new Region(path);
+                if (old != null) old.Dispose();
             }
         }
 
+        private sealed class GlassPanel : Panel
+        {
+            public GlassPanel() { DoubleBuffered = true; ResizeRedraw = true; }
+            protected override void OnResize(EventArgs e) { base.OnResize(e); RoundControl(this, 16); }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);
+                if (Width < 2 || Height < 2) return;
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var path = Rounded(new RectangleF(.5f, .5f, Width-1, Height-1), 16))
+                using (var gloss = new LinearGradientBrush(ClientRectangle, Color.FromArgb(18, 255, 244, 222), Color.FromArgb(1, 255, 244, 222), 90f))
+                using (var pen = new Pen(Color.FromArgb(88, 202, 182, 151)))
+                { e.Graphics.FillPath(gloss, path); e.Graphics.DrawPath(pen, path); }
+            }
+        }
+
+        private sealed class WizardButton : Button
+        {
+            private bool hover;
+            public WizardButton() { DoubleBuffered = true; ResizeRedraw = true; }
+            protected override void OnResize(EventArgs e) { base.OnResize(e); RoundControl(this, 12); }
+            protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+            protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                if (Width < 2 || Height < 2) return;
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                Color fill = Enabled ? BackColor : Card;
+                using (var path = Rounded(new RectangleF(.5f,.5f,Width-1,Height-1),12))
+                using (var brush = new LinearGradientBrush(ClientRectangle, ControlPaint.Light(fill, hover ? .2f : .07f), fill, 90f))
+                using (var pen = new Pen(Enabled ? Color.FromArgb(160, Accent) : Border))
+                { e.Graphics.FillPath(brush,path); e.Graphics.DrawPath(pen,path); }
+                TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Enabled ? ForeColor : Muted,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle,-5,-5));
+            }
+        }
         private readonly Panel content = new Panel();
         private readonly TableLayoutPanel sidebar = new TableLayoutPanel();
         private readonly Label stepLabel = new Label();
@@ -106,6 +150,9 @@ namespace OriginsPackInstaller
             ForeColor = TextColor;
             AutoScaleMode = AutoScaleMode.Dpi;
             MaximizeBox = true;
+            DoubleBuffered = true;
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ExemplarIcon"))
+                if (stream != null) using (var icon = new Icon(stream)) Icon = (Icon)icon.Clone();
             BuildShell();
             LoadPreferences();
             FindLocalPack();
@@ -122,7 +169,17 @@ namespace OriginsPackInstaller
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            try { int dark = 1; DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int)); }
+            try
+            {
+                int dark = 1, rounded = 2;
+                DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int));
+                DwmSetWindowAttribute(Handle, 33, ref rounded, sizeof(int));
+
+                int caption = ColorTranslator.ToWin32(Side), ink = ColorTranslator.ToWin32(TextColor);
+                DwmSetWindowAttribute(Handle, 35, ref caption, sizeof(int));
+                DwmSetWindowAttribute(Handle, 36, ref ink, sizeof(int));
+                GlassBackdrop.TryApply(this, 10);
+            }
             catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { }
         }
 
@@ -139,9 +196,21 @@ namespace OriginsPackInstaller
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
             var brand = MakeLabel("Exemplar: Origins", 20, TextColor, true);
+            brand.Padding = new Padding(0);
+
+
             brand.Dock = DockStyle.Fill;
             brand.TextAlign = ContentAlignment.MiddleLeft;
-            header.Controls.Add(brand, 0, 0);
+            var identity = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+            identity.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48));
+            identity.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            var emblem = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.CenterImage, Margin = Padding.Empty };
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ExemplarEmblem"))
+                if (stream != null) using (var image = Image.FromStream(stream)) emblem.Image = new Bitmap(image, 36, 36);
+            emblem.Disposed += delegate { if (emblem.Image != null) emblem.Image.Dispose(); };
+            identity.Controls.Add(emblem, 0, 0);
+            identity.Controls.Add(brand, 1, 0);
+            header.Controls.Add(identity, 0, 0);
             stepLabel.Dock = DockStyle.Fill;
             stepLabel.ForeColor = Accent;
             stepLabel.TextAlign = ContentAlignment.MiddleRight;
@@ -209,7 +278,7 @@ namespace OriginsPackInstaller
             button.FlatStyle = FlatStyle.Flat;
             button.FlatAppearance.BorderColor = accent ? Accent : Border;
             button.FlatAppearance.BorderSize = 1;
-            button.FlatAppearance.MouseOverBackColor = accent ? Color.FromArgb(162, 234, 191) : SelectedCard;
+            button.FlatAppearance.MouseOverBackColor = accent ? Color.FromArgb(238, 214, 177) : SelectedCard;
             button.BackColor = accent ? Accent : Card;
             button.ForeColor = accent ? AccentInk : TextColor;
             button.Font = new Font("Segoe UI Semibold", 10f);
@@ -270,7 +339,7 @@ namespace OriginsPackInstaller
 
         private Panel SummaryCard(string title, string description, int height = 93, Color? valueColor = null)
         {
-            var panel = new Panel { BackColor = Card, Height = height, Padding = new Padding(15, 11, 15, 10), AccessibleName = title };
+            var panel = new GlassPanel { BackColor = Card, Height = height, Padding = new Padding(15, 11, 15, 10), AccessibleName = title };
             var body = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Card, RowCount = 2, ColumnCount = 1, Margin = Padding.Empty };
             body.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));
             body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -288,6 +357,7 @@ namespace OriginsPackInstaller
                 Padding = new Padding(13, 4, 12, 4), BackColor = selected ? SelectedCard : Card,
                 ForeColor = enabled ? TextColor : Muted, Enabled = enabled, Checked = selected,
                 Font = new Font("Segoe UI", 10.5f), AccessibleName = title + ", " + detail, UseVisualStyleBackColor = false };
+            card.SizeChanged += delegate { RoundControl(card, 14); };
             card.FlatAppearance.BorderSize = 1;
             card.FlatAppearance.BorderColor = selected ? Accent : Border;
             card.FlatAppearance.CheckedBackColor = SelectedCard;
@@ -611,7 +681,7 @@ namespace OriginsPackInstaller
             var list = VerticalCards();
             AddCard(list, SummaryCard("MODPACK", PackSummary() + " · About " + (pack.DownloadSize / 1048576.0).ToString("0") + " MB downloaded when required", 108));
             AddCard(list, SummaryCard("GAME DIRECTORY", selectedLauncher.Name + "  ·  " + selectedProfile.Name + "\r\n" + selectedProfile.GameDirectory, 120));
-            var updatesPanel = new Panel { BackColor = Card, Height = 109, Padding = new Padding(13, 8, 13, 8) };
+            var updatesPanel = new GlassPanel { BackColor = Card, Height = 109, Padding = new Padding(13, 8, 13, 8) };
             var updateLayout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Margin = Padding.Empty };
             updateLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 29));
             updateLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
@@ -666,7 +736,7 @@ namespace OriginsPackInstaller
             var layout = PageLayout(installError == null ? "Installing Exemplar" : "Installation stopped", installError == null ? "The installer downloads and verifies the selected modpack before changing your game profile." : "Review the problem below, then retry or return to your settings.");
             var list = VerticalCards();
             AddCard(list, SummaryCard("Selected profile", selectedProfile.Name + "\r\n" + selectedProfile.GameDirectory, 110));
-            var panel = new Panel { Height = 155, BackColor = Card, Padding = new Padding(14, 8, 14, 8) };
+            var panel = new GlassPanel { Height = 155, BackColor = Card, Padding = new Padding(14, 8, 14, 8) };
             var rows = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Margin = Padding.Empty };
             rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 37)); rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 23)); rows.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             progressStatus = MakeLabel(installError == null ? "Preparing files…" : "Installation failed", 15, installError == null ? Accent : Warning, true); progressStatus.Dock = DockStyle.Fill;
