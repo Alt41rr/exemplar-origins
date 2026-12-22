@@ -1,18 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Reflection;
 
 [assembly: AssemblyTitle("Exemplar: Origins")]
 [assembly: AssemblyProduct("Exemplar: Origins")]
 [assembly: AssemblyDescription("Exemplar: Origins modpack installer")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace OriginsPackInstaller
 {
@@ -32,349 +34,782 @@ namespace OriginsPackInstaller
         }
     }
 
-    internal sealed class ProfileFolder
-    {
-        public string Name;
-        public string Path;
-        public override string ToString() { return Name; }
-    }
-
     internal sealed class InstallerWindow : Form
     {
-        private readonly TextBox packPath = new TextBox();
-        private readonly TextBox gamePath = new TextBox();
-        private readonly ComboBox profiles = new ComboBox();
-        private readonly Label packInfo = new Label();
-        private readonly Label status = new Label();
-        private readonly ProgressBar bar = new ProgressBar();
-        private readonly Button choosePack = new Button();
-        private readonly Button chooseFolder = new Button();
-        private readonly Button install = new Button();
-        private readonly Button cancel = new Button();
-        private readonly TextBox updateFeed = new TextBox();
-        private readonly CheckBox autoUpdate = new CheckBox();
-        private readonly Button saveUpdates = new Button();
+        private enum Page { Welcome, Launcher, Instance, Review, Installing, Complete }
+        private static readonly Color Canvas = Color.FromArgb(20, 27, 25);
+        private static readonly Color Side = Color.FromArgb(24, 34, 30);
+        private static readonly Color Card = Color.FromArgb(33, 44, 39);
+        private static readonly Color SelectedCard = Color.FromArgb(43, 62, 51);
+        private static readonly Color Border = Color.FromArgb(59, 76, 66);
+        private static readonly Color TextColor = Color.FromArgb(236, 244, 238);
+        private static readonly Color Muted = Color.FromArgb(166, 187, 175);
+        private static readonly Color Accent = Color.FromArgb(135, 212, 167);
+        private static readonly Color AccentInk = Color.FromArgb(14, 46, 29);
+        private static readonly Color Warning = Color.FromArgb(247, 192, 116);
+
+        private sealed class WizardButton : Button
+        {
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                if (Enabled) { base.OnPaint(e); return; }
+                using (var background = new SolidBrush(Card))
+                using (var outline = new Pen(Border))
+                {
+                    e.Graphics.FillRectangle(background, ClientRectangle);
+                    e.Graphics.DrawRectangle(outline, 0, 0, Width - 1, Height - 1);
+                }
+                TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Muted,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            }
+        }
+
+        private readonly Panel content = new Panel();
+        private readonly TableLayoutPanel sidebar = new TableLayoutPanel();
+        private readonly Label stepLabel = new Label();
+        private readonly Label footerStatus = new Label();
+        private readonly Button back = new WizardButton();
+        private readonly Button primary = new WizardButton();
+        private readonly Button openLog = new WizardButton();
+        private readonly List<LauncherChoice> launchers = new List<LauncherChoice>();
+        private Page page;
         private Pack pack;
-        private CancellationTokenSource cancellation;
+        private LauncherChoice selectedLauncher;
+        private GameProfile selectedProfile;
+        private UpdateSettings preferences;
+        private string feedUrl;
+        private bool backgroundUpdates;
+        private bool confirmedProfile;
+        private bool initialized;
+        private CancellationTokenSource operation;
+        private bool allowCancel;
         private bool closeWhenFinished;
+        private string notice;
+        private string installError;
+        private ForegroundInstallResult installResult;
+        private ProgressBar progressBar;
+        private Label progressStatus;
+        private Label progressDetails;
+
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmSetWindowAttribute(IntPtr handle, int attribute, ref int value, int size);
 
         public InstallerWindow()
         {
-            Text = "Exemplar: Origins";
+            Text = "Exemplar: Origins | Setup";
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(780, 700);
-            MinimumSize = new Size(700, 700);
+            ClientSize = new Size(900, 690);
+            MinimumSize = new Size(805, 625);
             Font = new Font("Segoe UI", 10f);
-            AutoScaleMode = AutoScaleMode.Font;
-
-            var frame = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20), ColumnCount = 2, RowCount = 15 };
-            frame.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            frame.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            frame.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-
-            var title = new Label { Text = "Exemplar: Origins", Font = new Font("Segoe UI Semibold", 20), Dock = DockStyle.Fill };
-            AddWide(frame, title, 0);
-            AddWide(frame, LabelText("Create a dedicated game profile in your launcher first. This tool installs the modpack's client files into that profile's game folder."), 1);
-            AddWide(frame, LabelText("Modrinth export (.mrpack)"), 2);
-            packPath.ReadOnly = true;
-            packPath.Dock = DockStyle.Fill;
-            frame.Controls.Add(packPath, 0, 3);
-            SetupButton(choosePack, "Browse…", delegate { SelectPack(); });
-            frame.Controls.Add(choosePack, 1, 3);
-            packInfo.Text = "Select the exported modpack.";
-            packInfo.ForeColor = Color.FromArgb(78, 89, 99);
-            packInfo.Dock = DockStyle.Fill;
-            AddWide(frame, packInfo, 4);
-            AddWide(frame, LabelText("Minecraft profile folder"), 5);
-            profiles.DropDownStyle = ComboBoxStyle.DropDownList;
-            profiles.Dock = DockStyle.Fill;
-            profiles.SelectedIndexChanged += delegate
-            {
-                var selected = profiles.SelectedItem as ProfileFolder;
-                if (selected != null) gamePath.Text = selected.Path;
-            };
-            AddWide(frame, profiles, 6);
-            gamePath.Dock = DockStyle.Fill;
-            gamePath.TextChanged += delegate { RefreshInstall(); };
-            frame.Controls.Add(gamePath, 0, 7);
-            SetupButton(chooseFolder, "Choose folder…", delegate { SelectFolder(); });
-            frame.Controls.Add(chooseFolder, 1, 7);
-            AddWide(frame, LabelText("Use the same Minecraft and mod-loader versions shown above. Close Minecraft and the launcher before installing. Existing replaced files are backed up."), 8);
-            AddWide(frame, LabelText("Automatic updates — public GitHub update manifest URL (optional)"), 9);
-            updateFeed.Dock = DockStyle.Fill;
-            AddWide(frame, updateFeed, 10);
-            autoUpdate.Text = "Check for updates in the background every 5 minutes";
-            autoUpdate.Dock = DockStyle.Fill;
-            frame.Controls.Add(autoUpdate, 0, 11);
-            SetupButton(saveUpdates, "Save settings", delegate { SaveUpdatePreferences(); });
-            frame.Controls.Add(saveUpdates, 1, 11);
-            bar.Dock = DockStyle.Fill;
-            AddWide(frame, bar, 12);
-            status.Text = "Ready";
-            status.AutoEllipsis = true;
-            status.Dock = DockStyle.Fill;
-            AddWide(frame, status, 13);
-            SetupButton(cancel, "Cancel", delegate { RequestCancel(); });
-            cancel.Enabled = false;
-            cancel.Dock = DockStyle.Right;
-            cancel.Width = 115;
-            frame.Controls.Add(cancel, 0, 14);
-            SetupButton(install, "Install pack", async delegate { await InstallPack(); });
-            frame.Controls.Add(install, 1, 14);
-            Controls.Add(frame);
-
-            profiles.Items.Add(new ProfileFolder { Name = "Choose a custom game folder", Path = "" });
-            foreach (var profile in FindProfiles()) profiles.Items.Add(profile);
-            profiles.SelectedIndex = 0;
-            RefreshInstall();
-            try
-            {
-                var preferences = Updates.Read();
-                updateFeed.Text = preferences.FeedUrl ?? "";
-                autoUpdate.Checked = preferences.Enabled || (String.IsNullOrWhiteSpace(preferences.GameFolder) && !String.IsNullOrWhiteSpace(preferences.FeedUrl));
-                if (Directory.Exists(preferences.GameFolder)) gamePath.Text = preferences.GameFolder;
-                if (File.Exists(preferences.PackPath)) LoadPack(preferences.PackPath);
-                else
-                {
-                    var nearbyPacks = Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, "*.mrpack");
-                    if (nearbyPacks.Length == 1) LoadPack(nearbyPacks[0]);
-                }
-            }
-            catch (Exception failure) { status.Text = "Couldn't read saved preferences: " + failure.Message; }
-
+            BackColor = Canvas;
+            ForeColor = TextColor;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            MaximizeBox = true;
+            BuildShell();
+            LoadPreferences();
+            FindLocalPack();
+            Render(Page.Welcome);
             FormClosing += delegate(object sender, FormClosingEventArgs args)
             {
-                if (cancellation == null) return;
+                if (operation == null) return;
                 args.Cancel = true;
                 closeWhenFinished = true;
                 RequestCancel();
             };
         }
 
-        private static Label LabelText(string text)
+        protected override void OnHandleCreated(EventArgs e)
         {
-            return new Label { Text = text, Dock = DockStyle.Fill, AutoEllipsis = false };
+            base.OnHandleCreated(e);
+            try { int dark = 1; DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int)); }
+            catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { }
         }
 
-        private static void AddWide(TableLayoutPanel panel, Control control, int row)
+        private void BuildShell()
         {
-            panel.Controls.Add(control, 0, row);
-            panel.SetColumnSpan(control, 2);
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Margin = Padding.Empty, Padding = Padding.Empty, BackColor = Canvas };
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 190));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 69));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+
+            var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(24, 0, 24, 0), Margin = Padding.Empty, BackColor = Side };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
+            var brand = MakeLabel("Exemplar: Origins", 20, TextColor, true);
+            brand.Dock = DockStyle.Fill;
+            brand.TextAlign = ContentAlignment.MiddleLeft;
+            header.Controls.Add(brand, 0, 0);
+            stepLabel.Dock = DockStyle.Fill;
+            stepLabel.ForeColor = Accent;
+            stepLabel.TextAlign = ContentAlignment.MiddleRight;
+            stepLabel.Font = new Font("Segoe UI Semibold", 11f);
+            header.Controls.Add(stepLabel, 1, 0);
+            root.Controls.Add(header, 0, 0);
+            root.SetColumnSpan(header, 2);
+
+            sidebar.Dock = DockStyle.Fill;
+            sidebar.BackColor = Side;
+            sidebar.Padding = new Padding(15, 24, 12, 20);
+            sidebar.Margin = new Padding(0, 1, 0, 0);
+            sidebar.ColumnCount = 1;
+            root.Controls.Add(sidebar, 0, 1);
+            content.Dock = DockStyle.Fill;
+            content.Margin = Padding.Empty;
+            content.Padding = new Padding(22, 18, 22, 10);
+            content.BackColor = Canvas;
+            root.Controls.Add(content, 1, 1);
+
+            var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(22, 0, 22, 0), Margin = new Padding(0, 1, 0, 0), BackColor = Side };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 265));
+            var footerLeft = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Dock = DockStyle.Fill, Margin = Padding.Empty, Padding = new Padding(0, 16, 0, 0) };
+            ConfigureButton(openLog, "Update log", false);
+            openLog.Width = 105;
+            openLog.Height = 32;
+            openLog.Margin = new Padding(0, 0, 12, 0);
+            openLog.Click += delegate { ShowLog(); };
+            footerLeft.Controls.Add(openLog);
+            footerStatus.AutoSize = true;
+            footerStatus.ForeColor = Muted;
+            footerStatus.MaximumSize = new Size(430, 40);
+            footerStatus.Margin = new Padding(0, 6, 0, 0);
+            footerLeft.Controls.Add(footerStatus);
+            footer.Controls.Add(footerLeft, 0, 0);
+            var actions = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty, Padding = new Padding(0, 13, 0, 13) };
+            ConfigureButton(primary, "Start setup", true);
+            primary.Width = 154;
+            primary.Height = 44;
+            primary.Margin = new Padding(8, 0, 0, 0);
+            primary.Click += async delegate { await Advance(); };
+            ConfigureButton(back, "Back", false);
+            back.Width = 90;
+            back.Height = 44;
+            back.Click += delegate { GoBack(); };
+            actions.Controls.Add(primary);
+            actions.Controls.Add(back);
+            footer.Controls.Add(actions, 1, 0);
+            root.Controls.Add(footer, 0, 2);
+            root.SetColumnSpan(footer, 2);
+            Controls.Add(root);
+            AcceptButton = primary;
         }
 
-        private static void SetupButton(Button button, string text, EventHandler click)
+        private static Label MakeLabel(string text, float size, Color color, bool bold)
         {
-            button.Text = text;
-            button.Dock = DockStyle.Fill;
-            button.Click += click;
+            return new Label { Text = text, ForeColor = color, AutoSize = false,
+                Font = new Font(bold ? "Segoe UI Semibold" : "Segoe UI", size), TextAlign = ContentAlignment.TopLeft, Margin = Padding.Empty };
         }
 
-        private void SelectPack()
+        private static void ConfigureButton(Button button, string caption, bool accent)
+        {
+            button.Text = caption;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderColor = accent ? Accent : Border;
+            button.FlatAppearance.BorderSize = 1;
+            button.FlatAppearance.MouseOverBackColor = accent ? Color.FromArgb(162, 234, 191) : SelectedCard;
+            button.BackColor = accent ? Accent : Card;
+            button.ForeColor = accent ? AccentInk : TextColor;
+            button.Font = new Font("Segoe UI Semibold", 10f);
+            button.UseVisualStyleBackColor = false;
+            button.Cursor = Cursors.Hand;
+        }
+
+        private Button ActionButton(string caption, EventHandler handler, int width = 175)
+        {
+            var button = new WizardButton { Width = width, Height = 38, Margin = new Padding(0, 0, 10, 7) };
+            ConfigureButton(button, caption, false);
+            button.Click += handler;
+            return button;
+        }
+
+        private TableLayoutPanel PageLayout(string title, string description)
+        {
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, BackColor = Canvas, Padding = Padding.Empty, Margin = Padding.Empty };
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var heading = MakeLabel(title, 23, TextColor, true);
+            heading.Dock = DockStyle.Fill;
+            layout.Controls.Add(heading, 0, 0);
+            var subtitle = MakeLabel(description, 10.5f, Muted, false);
+            subtitle.Dock = DockStyle.Fill;
+            layout.Controls.Add(subtitle, 0, 1);
+            content.Controls.Add(layout);
+            return layout;
+        }
+
+        private static FlowLayoutPanel VerticalCards()
+        {
+            var list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Margin = Padding.Empty, Padding = new Padding(0, 1, 4, 1), BackColor = Canvas };
+            list.SizeChanged += delegate { ResizeCards(list); };
+            return list;
+        }
+
+        private static void ResizeCards(FlowLayoutPanel list)
+        {
+            int width = Math.Max(200, list.ClientSize.Width - list.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 8);
+            list.SuspendLayout();
+            try
+            {
+                foreach (Control control in list.Controls) control.Width = width;
+            }
+            finally { list.ResumeLayout(true); }
+            list.HorizontalScroll.Visible = false;
+            list.HorizontalScroll.Enabled = false;
+        }
+
+        private void AddCard(FlowLayoutPanel list, Control card)
+        {
+            card.Margin = new Padding(0, 0, 0, 10);
+            list.Controls.Add(card);
+            ResizeCards(list);
+        }
+
+        private Panel SummaryCard(string title, string description, int height = 93, Color? valueColor = null)
+        {
+            var panel = new Panel { BackColor = Card, Height = height, Padding = new Padding(15, 11, 15, 10), AccessibleName = title };
+            var body = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Card, RowCount = 2, ColumnCount = 1, Margin = Padding.Empty };
+            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));
+            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var label = MakeLabel(title, 10, Accent, true); label.Dock = DockStyle.Fill;
+            var value = MakeLabel(description, 10.5f, valueColor ?? TextColor, false); value.Dock = DockStyle.Fill;
+            body.Controls.Add(label, 0, 0); body.Controls.Add(value, 0, 1);
+            panel.Controls.Add(body);
+            return panel;
+        }
+
+        private RadioButton SelectionCard(string title, string detail, int height, bool enabled, bool selected)
+        {
+            var card = new RadioButton { Text = title + "\r\n" + detail, Appearance = Appearance.Button, AutoCheck = true,
+                FlatStyle = FlatStyle.Flat, Height = height, TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(13, 4, 12, 4), BackColor = selected ? SelectedCard : Card,
+                ForeColor = enabled ? TextColor : Muted, Enabled = enabled, Checked = selected,
+                Font = new Font("Segoe UI", 10.5f), AccessibleName = title + ", " + detail, UseVisualStyleBackColor = false };
+            card.FlatAppearance.BorderSize = 1;
+            card.FlatAppearance.BorderColor = selected ? Accent : Border;
+            card.FlatAppearance.CheckedBackColor = SelectedCard;
+            card.FlatAppearance.MouseOverBackColor = SelectedCard;
+            card.CheckedChanged += delegate
+            {
+                card.FlatAppearance.BorderColor = card.Checked ? Accent : Border;
+                card.BackColor = card.Checked ? SelectedCard : Card;
+            };
+            return card;
+        }
+
+        private static void ClearControls(Control parent)
+        {
+            while (parent.Controls.Count > 0)
+            {
+                var control = parent.Controls[0];
+                parent.Controls.RemoveAt(0);
+                control.Dispose();
+            }
+        }
+
+        private void Render(Page next)
+        {
+            page = next;
+            SuspendLayout();
+            ClearControls(content);
+            BuildSidebar();
+            switch (page)
+            {
+                case Page.Welcome: ShowWelcome(); break;
+                case Page.Launcher: ShowLaunchers(); break;
+                case Page.Instance: ShowInstances(); break;
+                case Page.Review: ShowReview(); break;
+                case Page.Installing: ShowInstalling(); break;
+                case Page.Complete: ShowComplete(); break;
+            }
+            RefreshActions();
+            ResumeLayout(true);
+        }
+
+        private void BuildSidebar()
+        {
+            ClearControls(sidebar);
+            sidebar.RowStyles.Clear();
+            sidebar.RowCount = 6;
+            sidebar.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
+            for (int i = 0; i < 4; i++) sidebar.RowStyles.Add(new RowStyle(SizeType.Absolute, 65));
+            sidebar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var heading = MakeLabel("SETUP STEPS", 9f, Muted, true); heading.Dock = DockStyle.Fill; sidebar.Controls.Add(heading, 0, 0);
+            var names = new[] { "Choose launcher", "Select instance", "Review settings", "Install modpack" };
+            int number = page == Page.Complete ? 5 : (int)page;
+            for (int index = 0; index < names.Length; index++)
+            {
+                int step = index + 1;
+                bool current = step == number;
+                var row = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = current ? SelectedCard : Side, Margin = new Padding(0, 0, 0, 7), Padding = new Padding(3, 2, 5, 2) };
+                row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 33)); row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                var marker = MakeLabel(step < number ? "✓" : step.ToString(), 12, step <= number ? Accent : Muted, true); marker.Dock = DockStyle.Fill; marker.TextAlign = ContentAlignment.MiddleCenter;
+                var title = MakeLabel(names[index], 10, current ? TextColor : Muted, current); title.Dock = DockStyle.Fill; title.TextAlign = ContentAlignment.MiddleLeft;
+                row.Controls.Add(marker, 0, 0); row.Controls.Add(title, 1, 0);
+                sidebar.Controls.Add(row, 0, step);
+            }
+            stepLabel.Text = page == Page.Welcome ? "Setup assistant" : page == Page.Complete ? "All done" : "Step " + number + " of 4";
+        }
+
+        private void LoadPreferences()
+        {
+            try { preferences = Updates.Read(); }
+            catch (Exception error)
+            {
+                preferences = new UpdateSettings { FeedUrl = "https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/exemplar-update.json" };
+                notice = "Saved settings could not be read. " + error.GetBaseException().Message;
+            }
+            feedUrl = preferences.FeedUrl ?? "";
+            backgroundUpdates = preferences.Enabled || (String.IsNullOrWhiteSpace(preferences.GameFolder) && !String.IsNullOrWhiteSpace(feedUrl));
+        }
+
+        private void FindLocalPack()
+        {
+            var candidates = new List<string>();
+            if (File.Exists(preferences.PackPath)) candidates.Add(preferences.PackPath);
+            try { candidates.AddRange(Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, "*.mrpack")); }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+            foreach (var candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var available = Pack.Load(candidate);
+                    if (!String.Equals(available.Manifest.name, "Exemplar: Origins", StringComparison.OrdinalIgnoreCase)) continue;
+                    Version currentVersion, availableVersion;
+                    if (pack == null || (Version.TryParse(pack.Manifest.versionId, out currentVersion) && Version.TryParse(available.Manifest.versionId, out availableVersion) && availableVersion.CompareTo(currentVersion) > 0)) pack = available;
+                }
+                catch (Exception error) { if (pack == null) notice = "Could not open the local pack. " + error.GetBaseException().Message; }
+            }
+        }
+
+        private string PackSummary()
+        {
+            return pack == null ? "Download the latest official release or choose an Exemplar .mrpack file." :
+                pack.Manifest.name + " " + pack.Manifest.versionId + "\r\n" + pack.Requirements + "  ·  " + pack.DownloadCount + " download files";
+        }
+
+        private void ShowWelcome()
+        {
+            var layout = PageLayout("Your next adventure starts here", "Install the Exemplar modpack into the game profile you use to play. Setup guides you through each decision before installing anything.");
+            var list = VerticalCards();
+            AddCard(list, SummaryCard(pack == null ? "Modpack source" : "Selected modpack", PackSummary(), 100));
+            AddCard(list, SummaryCard("Before you start", "Close Minecraft and its launcher. Create a dedicated profile using the required Minecraft and loader version, then keep your game folder easy to identify.", 110));
+            AddCard(list, SummaryCard("Background updates", "You can opt in to automatic updates during setup. Installed files are verified against the official release.", 85));
+            if (!String.IsNullOrWhiteSpace(notice)) AddCard(list, SummaryCard("Setup information", notice, 110, Warning));
+            var actions = new FlowLayoutPanel { Height = 91, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, BackColor = Canvas, Padding = Padding.Empty };
+            actions.Controls.Add(ActionButton("Select .mrpack", delegate { BrowsePack(); }, 145));
+            actions.Controls.Add(ActionButton("Download latest", async delegate { await DownloadPack(false); }, 155));
+            if (!String.IsNullOrWhiteSpace(preferences.GameFolder)) actions.Controls.Add(ActionButton("Manage updates", delegate { ManageUpdates(); }, 150));
+            AddCard(list, actions);
+            if (operation != null) foreach (Control control in actions.Controls) control.Enabled = false;
+            layout.Controls.Add(list, 0, 2);
+        }
+
+        private void BrowsePack()
         {
             using (var dialog = new OpenFileDialog { Filter = "Modrinth modpacks (*.mrpack)|*.mrpack", CheckFileExists = true })
-                if (dialog.ShowDialog(this) == DialogResult.OK) LoadPack(dialog.FileName);
-        }
-
-        private void LoadPack(string file)
-        {
-            try
             {
-                pack = Pack.Load(file);
-                packPath.Text = file;
-                packInfo.Text = pack.Manifest.name + " " + pack.Manifest.versionId + "\r\n" + pack.Requirements +
-                    "  |  " + pack.DownloadCount + " downloads (" + (pack.DownloadSize / 1048576.0).ToString("0") + " MB)";
-                status.Text = String.IsNullOrWhiteSpace(gamePath.Text) ? "Modpack checked. Choose your game folder." : "Modpack checked. Ready to install.";
-            }
-            catch (Exception failure)
-            {
-                pack = null;
-                packPath.Text = "";
-                packInfo.Text = "Unable to read the selected pack.";
-                MessageBox.Show(this, failure.Message, "Invalid modpack", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            RefreshInstall();
-        }
-
-        private void SelectFolder()
-        {
-            using (var dialog = new FolderBrowserDialog { Description = "Select the game folder used by the Minecraft instance", ShowNewFolderButton = true })
-            {
-                if (Directory.Exists(gamePath.Text)) dialog.SelectedPath = gamePath.Text;
-                if (dialog.ShowDialog(this) == DialogResult.OK) gamePath.Text = dialog.SelectedPath;
-            }
-        }
-
-        private void RefreshInstall()
-        {
-            install.Enabled = cancellation == null && pack != null && !String.IsNullOrWhiteSpace(gamePath.Text);
-        }
-
-        private void SaveUpdatePreferences()
-        {
-            try
-            {
-                if (autoUpdate.Checked)
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                try
                 {
-                    var preferences = Updates.Read();
-                    if (!String.IsNullOrWhiteSpace(preferences.GameFolder) && MessageBox.Show(this, "Enable background updates for the installed profile?\r\n\r\n" +
-                        preferences.GameFolder + "\r\n\r\nWindows will check for updates every five minutes when you are logged on.", "Confirm background updates",
-                        MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                    var chosen = Pack.Load(dialog.FileName);
+                    if (!String.Equals(chosen.Manifest.name, "Exemplar: Origins", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("This installer expects an Exemplar: Origins release.");
+                    pack = chosen;
+                    confirmedProfile = false;
+                    notice = null;
                 }
-                Updates.SavePreferences(updateFeed.Text.Trim(), autoUpdate.Checked);
-                status.Text = autoUpdate.Checked ? "Background updates enabled for the installed profile." : "Background updates disabled.";
-            }
-            catch (Exception failure)
-            {
-                MessageBox.Show(this, failure.Message, "Update preferences", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                catch (Exception error) { notice = error.GetBaseException().Message; }
+                Render(Page.Welcome);
             }
         }
 
-        private void RequestCancel()
+        private async Task DownloadPack(bool advanceAfter)
         {
-            if (cancellation == null) return;
-            cancellation.Cancel();
-            cancel.Enabled = false;
-            status.Text = closeWhenFinished ? "Finishing safely before closing…" : "Cancelling safely…";
-        }
-
-        private async Task InstallPack()
-        {
-            if (pack == null) return;
-            if (Updates.MinecraftRunning())
-            {
-                MessageBox.Show(this, "Close Minecraft and any other running Java games or programs before installing the pack.",
-                    "Close running game", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-            if (autoUpdate.Checked)
-            {
-                try { Updates.ValidateFeed(updateFeed.Text.Trim()); }
-                catch (Exception failure)
-                {
-                    MessageBox.Show(this, failure.Message, "Update source required", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-            }
-            string destination;
+            if (operation != null) return;
+            try { Updates.ValidateFeed(feedUrl); }
+            catch (Exception error) { notice = error.Message; Render(Page.Welcome); return; }
+            operation = new CancellationTokenSource();
+            allowCancel = true;
+            notice = "Downloading and verifying the latest Exemplar release…";
+            Render(Page.Welcome);
+            var token = operation.Token;
+            string source = feedUrl;
+            bool success = false;
             try
             {
-                if (!Path.IsPathRooted(gamePath.Text)) throw new IOException("Choose an absolute game folder with Browse.");
-                destination = Path.GetFullPath(gamePath.Text);
+                var latest = await Task.Run(() => Updates.DownloadLatestPack(source, token));
+                token.ThrowIfCancellationRequested();
+                pack = latest; confirmedProfile = false; notice = null; success = true;
             }
-            catch (Exception failure)
-            {
-                MessageBox.Show(this, failure.Message, "Invalid game folder", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-            if (MessageBox.Show(this, "Install " + pack.Manifest.name + " into this game folder?\r\n\r\n" + destination +
-                "\r\n\r\nMake sure this is the dedicated profile folder for the modpack." + (autoUpdate.Checked ?
-                "\r\n\r\nA per-user background update task will also be enabled." : ""), "Confirm installation",
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            catch (OperationCanceledException) { notice = "Download cancelled. You can try again or choose a local modpack."; }
+            catch (Exception error) { notice = "Could not download the modpack. " + error.GetBaseException().Message; }
+            finally { operation.Dispose(); operation = null; allowCancel = false; }
+            if (closeWhenFinished) { Close(); return; }
+            if (success && advanceAfter) EnterLaunchers(); else Render(Page.Welcome);
+        }
 
+        private void Discover()
+        {
+            var selected = selectedLauncher == null ? null : selectedLauncher.Key;
+            var previousProfile = selectedProfile;
+            launchers.Clear();
+            launchers.AddRange(LauncherProfiles.Discover());
+            selectedLauncher = launchers.FirstOrDefault(item => item.Key == selected);
+            selectedProfile = selectedLauncher == null || previousProfile == null ? null :
+                selectedLauncher.Profiles.FirstOrDefault(item => SameProfile(item, previousProfile));
+            confirmedProfile = false;
+            initialized = true;
+        }
+
+        private void EnterLaunchers()
+        {
+            if (!initialized) Discover();
+            if (selectedLauncher == null && !String.IsNullOrWhiteSpace(preferences.GameFolder))
+            {
+                selectedLauncher = launchers.FirstOrDefault(item => item.Profiles.Any(profile => String.Equals(profile.GameDirectory, preferences.GameFolder, StringComparison.OrdinalIgnoreCase)));
+                if (selectedLauncher != null) selectedProfile = selectedLauncher.Profiles.FirstOrDefault(profile => String.Equals(profile.GameDirectory, preferences.GameFolder, StringComparison.OrdinalIgnoreCase));
+            }
+            Render(Page.Launcher);
+        }
+
+        private void ShowLaunchers()
+        {
+            var layout = PageLayout("Choose your launcher", "Select the launcher you normally use. Detected instances will be checked on the next step.");
+            var list = VerticalCards();
+            foreach (var launcher in launchers)
+            {
+                var choice = launcher;
+                string availability = choice.Profiles.Count == 0 ? "Choose a game folder manually" : choice.Profiles.Count + (choice.Profiles.Count == 1 ? " profile detected" : " profiles detected");
+                var card = SelectionCard(choice.Name, choice.Description + "  •  " + availability, 67, true, selectedLauncher == choice);
+                card.CheckedChanged += delegate
+                {
+                    if (!card.Checked) return;
+                    if (selectedLauncher != choice) { selectedProfile = null; confirmedProfile = false; }
+                    selectedLauncher = choice;
+                    RefreshActions();
+                };
+                AddCard(list, card);
+            }
+            layout.Controls.Add(list, 0, 2);
+        }
+
+        private static bool SameProfile(GameProfile a, GameProfile b)
+        {
+            return a != null && b != null && SamePath(a.GameDirectory, b.GameDirectory) && a.VersionDescription == b.VersionDescription;
+        }
+
+        private static bool SamePath(string a, string b)
+        {
+            return !String.IsNullOrWhiteSpace(a) && !String.IsNullOrWhiteSpace(b) &&
+                String.Equals(a.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                    b.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void ShowInstances()
+        {
+            var layout = PageLayout("Select your game instance", "Choose a dedicated profile that uses " + pack.Requirements + ". Profiles with different versions are unavailable.");
+            var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = Padding.Empty, BackColor = Canvas };
+            split.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            split.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+            split.RowStyles.Add(new RowStyle(SizeType.Absolute, 49));
+            var list = VerticalCards();
+            var profiles = new List<GameProfile>(selectedLauncher.Profiles);
+            if (selectedProfile != null && !profiles.Any(profile => SameProfile(profile, selectedProfile))) profiles.Insert(0, selectedProfile);
+            if (profiles.Count == 0) AddCard(list, SummaryCard("No profiles detected", "Create a profile with the required game and loader versions in your launcher. Refresh this list or browse to its game folder.", 113));
+            var confirm = new CheckBox { Text = "I have verified that this profile uses the required Minecraft and loader versions.", AutoSize = false, Dock = DockStyle.Fill, ForeColor = TextColor, BackColor = Canvas, Checked = confirmedProfile, Padding = new Padding(1, 3, 0, 2) };
+            confirm.CheckedChanged += delegate { confirmedProfile = confirm.Checked; RefreshActions(); };
+            foreach (var item in profiles)
+            {
+                var profile = item;
+                string detail;
+                var compatible = profile.Compatibility(pack, out detail);
+                string title = String.IsNullOrWhiteSpace(profile.Name) ? profile.GameDirectory : profile.Name;
+                if (compatible == ProfileCompatibility.Mismatch)
+                {
+                    var unavailable = SummaryCard(title + " — unavailable", profile.VersionDescription + "\r\n" + detail, 89, Warning);
+                    unavailable.AccessibleName = title + ", unavailable profile, " + detail;
+                    AddCard(list, unavailable);
+                    continue;
+                }
+                var card = SelectionCard(title, profile.VersionDescription + "\r\n" + detail, 76, true, SameProfile(profile, selectedProfile));
+                card.CheckedChanged += delegate
+                {
+                    if (!card.Checked) return;
+                    if (!SameProfile(selectedProfile, profile)) { confirmedProfile = false; confirm.Checked = false; }
+                    selectedProfile = profile;
+                    confirm.Visible = NeedsConfirmation();
+                    RefreshActions();
+                };
+                var tip = new ToolTip();
+                tip.SetToolTip(card, profile.GameDirectory + "\r\n" + detail);
+                card.Disposed += delegate { tip.Dispose(); };
+                AddCard(list, card);
+            }
+            confirm.Visible = NeedsConfirmation();
+            split.Controls.Add(list, 0, 0);
+            split.Controls.Add(confirm, 0, 1);
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 3, 0, 0), BackColor = Canvas };
+            buttons.Controls.Add(ActionButton("Browse game folder", delegate { BrowseInstance(); }, 170));
+            buttons.Controls.Add(ActionButton("Refresh", delegate { Discover(); if (selectedLauncher == null) Render(Page.Launcher); else Render(Page.Instance); }, 91));
+            buttons.Controls.Add(ActionButton("Fabric setup help", delegate { OpenExternal("https://fabricmc.net/use/installer/"); }, 143));
+            split.Controls.Add(buttons, 0, 2);
+            layout.Controls.Add(split, 0, 2);
+        }
+
+        private bool NeedsConfirmation()
+        {
+            if (pack == null || selectedProfile == null) return false;
+            string detail;
+            return selectedProfile.Compatibility(pack, out detail) == ProfileCompatibility.Unverified || selectedProfile.SharedDirectory;
+        }
+
+        private void BrowseInstance()
+        {
+            using (var dialog = new FolderBrowserDialog { Description = "Select the game directory for the chosen launcher profile", ShowNewFolderButton = true })
+            {
+                if (selectedProfile != null && Directory.Exists(selectedProfile.GameDirectory)) dialog.SelectedPath = selectedProfile.GameDirectory;
+                else if (Directory.Exists(preferences.GameFolder)) dialog.SelectedPath = preferences.GameFolder;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                string path = Path.GetFullPath(dialog.SelectedPath);
+                selectedProfile = ResolveBrowsedProfile(path);
+                confirmedProfile = false;
+                Render(Page.Instance);
+            }
+        }
+
+        private GameProfile ResolveBrowsedProfile(string path)
+        {
+            var inspected = LauncherProfiles.ReadInstance(selectedLauncher.Name, path, false);
+            var known = launchers.SelectMany(choice => choice.Profiles).Where(profile =>
+                SamePath(profile.GameDirectory, path) || SamePath(profile.GameDirectory, inspected.GameDirectory)).ToList();
+            var local = known.Where(profile => selectedLauncher.Profiles.Contains(profile)).ToList();
+            string detail;
+            var detected = local.FirstOrDefault(profile => profile.Compatibility(pack, out detail) == ProfileCompatibility.Match) ??
+                local.FirstOrDefault(profile => profile.Compatibility(pack, out detail) == ProfileCompatibility.Mismatch) ??
+                known.FirstOrDefault(profile => profile.Compatibility(pack, out detail) == ProfileCompatibility.Match) ??
+                known.FirstOrDefault(profile => profile.Compatibility(pack, out detail) == ProfileCompatibility.Mismatch) ??
+                local.FirstOrDefault() ?? known.FirstOrDefault();
+            if (detected == null) return inspected;
+            if (known.Any(profile => !SameProfile(profile, detected))) detected.SharedDirectory = true;
+            return detected;
+        }
+
+        private bool ProfileReady()
+        {
+            if (pack == null || selectedProfile == null || String.IsNullOrWhiteSpace(selectedProfile.GameDirectory)) return false;
+            string detail;
+            var compatible = selectedProfile.Compatibility(pack, out detail);
+            return compatible != ProfileCompatibility.Mismatch && (!NeedsConfirmation() || confirmedProfile);
+        }
+
+        private void ShowReview()
+        {
+            var layout = PageLayout("Review your installation", "Confirm the destination and choose whether Exemplar should keep this profile updated automatically.");
+            var list = VerticalCards();
+            AddCard(list, SummaryCard("MODPACK", PackSummary() + " · About " + (pack.DownloadSize / 1048576.0).ToString("0") + " MB downloaded when required", 108));
+            AddCard(list, SummaryCard("GAME DIRECTORY", selectedLauncher.Name + "  ·  " + selectedProfile.Name + "\r\n" + selectedProfile.GameDirectory, 120));
+            var updatesPanel = new Panel { BackColor = Card, Height = 109, Padding = new Padding(13, 8, 13, 8) };
+            var updateLayout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Margin = Padding.Empty };
+            updateLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 29));
+            updateLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+            updateLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var enabled = new CheckBox { Text = "Install automatic background updates", Checked = backgroundUpdates, Dock = DockStyle.Fill, AutoSize = false, ForeColor = TextColor, BackColor = Card, Font = new Font("Segoe UI Semibold", 10.5f) };
+            enabled.CheckedChanged += delegate { backgroundUpdates = enabled.Checked; };
+            var explaining = MakeLabel("Checks every five minutes and installs new releases when Minecraft is closed. You can disable updates later from setup.", 10, Muted, false); explaining.Dock = DockStyle.Fill;
+            var sourceLink = new LinkLabel { Text = "Change update source", Dock = DockStyle.Fill, LinkColor = Accent, ActiveLinkColor = TextColor, VisitedLinkColor = Accent, AutoSize = false };
+            sourceLink.Click += delegate { EditSource(); };
+            updateLayout.Controls.Add(enabled, 0, 0); updateLayout.Controls.Add(explaining, 0, 1); updateLayout.Controls.Add(sourceLink, 0, 2);
+            updatesPanel.Controls.Add(updateLayout);
+            AddCard(list, updatesPanel);
+            AddCard(list, SummaryCard("Before installing", "Close Minecraft and your launcher. The installer verifies downloads and backs up replaced files.", 87));
+            if (!String.IsNullOrWhiteSpace(notice)) AddCard(list, SummaryCard("Setup information", notice, 92, Warning));
+            layout.Controls.Add(list, 0, 2);
+        }
+
+        private void EditSource()
+        {
+            using (var dialog = new Form { Text = "Exemplar update source", StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, ClientSize = new Size(510, 158), BackColor = Card, ForeColor = TextColor, Font = Font, MaximizeBox = false, MinimizeBox = false })
+            {
+                var label = MakeLabel("Public update manifest URL", 11, TextColor, true); label.SetBounds(16, 15, 470, 25);
+                var field = new TextBox { Text = feedUrl, BackColor = Canvas, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle }; field.SetBounds(16, 49, 478, 28);
+                var save = ActionButton("Save", delegate { try { Updates.ValidateFeed(field.Text.Trim()); feedUrl = field.Text.Trim(); dialog.DialogResult = DialogResult.OK; } catch (Exception error) { MessageBox.Show(dialog, error.Message, "Invalid update source", MessageBoxButtons.OK, MessageBoxIcon.Information); } }, 100); save.SetBounds(394, 101, 100, 38);
+                var cancel = ActionButton("Cancel", delegate { dialog.DialogResult = DialogResult.Cancel; }, 100); cancel.SetBounds(281, 101, 100, 38);
+                dialog.Controls.AddRange(new Control[] { label, field, save, cancel }); dialog.AcceptButton = save; dialog.CancelButton = cancel;
+                dialog.ShowDialog(this);
+            }
+        }
+
+        private void ManageUpdates()
+        {
+            using (var dialog = new Form { Text = "Manage Exemplar updates", StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, ClientSize = new Size(530, 235), BackColor = Card, ForeColor = TextColor, Font = Font, MaximizeBox = false, MinimizeBox = false })
+            {
+                var label = MakeLabel("Installed profile", 11, Accent, true); label.SetBounds(16, 14, 495, 24);
+                var folder = MakeLabel(preferences.GameFolder, 10, TextColor, false); folder.SetBounds(16, 44, 495, 44);
+                var enabled = new CheckBox { Text = "Enable five-minute background updates", Checked = preferences.Enabled, ForeColor = TextColor, BackColor = Card }; enabled.SetBounds(16, 96, 495, 30);
+                var field = new TextBox { Text = feedUrl, BackColor = Canvas, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle }; field.SetBounds(16, 133, 498, 27);
+                var save = ActionButton("Save settings", delegate
+                {
+                    try { Updates.SavePreferences(field.Text.Trim(), enabled.Checked); preferences = Updates.Read(); feedUrl = preferences.FeedUrl; backgroundUpdates = preferences.Enabled; dialog.DialogResult = DialogResult.OK; }
+                    catch (Exception error) { MessageBox.Show(dialog, error.Message, "Update preferences", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                }, 130); save.SetBounds(384, 183, 130, 38);
+                var cancel = ActionButton("Cancel", delegate { dialog.DialogResult = DialogResult.Cancel; }, 100); cancel.SetBounds(271, 183, 100, 38);
+                dialog.Controls.AddRange(new Control[] { label, folder, enabled, field, save, cancel }); dialog.AcceptButton = save; dialog.CancelButton = cancel;
+                if (dialog.ShowDialog(this) == DialogResult.OK) { notice = preferences.Enabled ? "Background updates are enabled." : "Background updates are disabled."; Render(Page.Welcome); }
+            }
+        }
+
+        private void ShowInstalling()
+        {
+            var layout = PageLayout(installError == null ? "Installing Exemplar" : "Installation stopped", installError == null ? "The installer downloads and verifies the selected modpack before changing your game profile." : "Review the problem below, then retry or return to your settings.");
+            var list = VerticalCards();
+            AddCard(list, SummaryCard("Selected profile", selectedProfile.Name + "\r\n" + selectedProfile.GameDirectory, 110));
+            var panel = new Panel { Height = 155, BackColor = Card, Padding = new Padding(14, 8, 14, 8) };
+            var rows = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Margin = Padding.Empty };
+            rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 37)); rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 23)); rows.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            progressStatus = MakeLabel(installError == null ? "Preparing files…" : "Installation failed", 15, installError == null ? Accent : Warning, true); progressStatus.Dock = DockStyle.Fill;
+            progressBar = new ProgressBar { Dock = DockStyle.Fill, Maximum = Math.Max(1, pack.Files.Count), Minimum = 0, Style = ProgressBarStyle.Continuous, AccessibleName = "Modpack installation progress" };
+            progressDetails = MakeLabel(installError ?? "Please keep this window open during setup.", 10, TextColor, false); progressDetails.Dock = DockStyle.Fill; progressDetails.Padding = new Padding(0, 7, 0, 0);
+            rows.Controls.Add(progressStatus, 0, 0); rows.Controls.Add(progressBar, 0, 1); rows.Controls.Add(progressDetails, 0, 2); panel.Controls.Add(rows);
+            AddCard(list, panel);
+            layout.Controls.Add(list, 0, 2);
+        }
+
+        private async Task Install()
+        {
+            if (!ProfileReady() || operation != null) return;
+            if (Updates.MinecraftRunning()) { notice = "Close Minecraft and any running Java games before installing the pack."; Render(Page.Review); return; }
+            try { if (backgroundUpdates) Updates.ValidateFeed(feedUrl); }
+            catch (Exception error) { notice = error.Message; Render(Page.Review); return; }
+            notice = null;
+            installError = null;
+            installResult = null;
+            operation = new CancellationTokenSource();
+            allowCancel = true;
             var activePack = pack;
-            string activeFeed = updateFeed.Text.Trim();
-            bool enableUpdates = autoUpdate.Checked;
-            cancellation = new CancellationTokenSource();
-            choosePack.Enabled = chooseFolder.Enabled = profiles.Enabled = gamePath.Enabled = updateFeed.Enabled = autoUpdate.Enabled = saveUpdates.Enabled = false;
-            install.Enabled = false;
-            cancel.Enabled = true;
-            bar.Maximum = activePack.Files.Count;
-            bar.Value = 0;
-            status.Text = "Preparing files…";
+            var destination = selectedProfile.GameDirectory;
+            var token = operation.Token;
+            string activeFeed = feedUrl;
+            bool enable = backgroundUpdates;
+            Render(Page.Installing);
             var reporter = new Progress<InstallProgress>(update =>
             {
-                if (cancellation == null || cancellation.IsCancellationRequested) return;
-                bar.Value = Math.Max(bar.Value, Math.Min(update.Done, bar.Maximum));
-                if (update.Done >= bar.Value) status.Text = update.Done + "/" + update.Total + "  " + update.Message;
-                if (update.Message == "Installing files. Please wait…") cancel.Enabled = false;
+                if (operation == null || page != Page.Installing || progressBar == null || progressBar.IsDisposed || token.IsCancellationRequested) return;
+                int previous = progressBar.Value;
+                progressBar.Value = Math.Max(previous, Math.Min(progressBar.Maximum, update.Done));
+                progressStatus.Text = progressBar.Value + " / " + Math.Max(update.Total, progressBar.Maximum) + " files verified";
+                if (update.Done >= previous) progressDetails.Text = update.Message;
+                if (update.Message == "Installing files. Please wait…") { progressStatus.Text = "Installing verified files"; allowCancel = false; RefreshActions(); }
             });
-            try
-            {
-                var result = await Task.Run(() => Updates.RunForegroundInstall(activePack, destination, reporter, cancellation.Token, activeFeed, enableUpdates));
-                bar.Value = bar.Maximum;
-                status.Text = "Installation complete. Launch this profile with the required game and loader version.";
-                string text = "Modpack installed.\r\n\r\nOpen your launcher and start the profile using:\r\n" + activePack.Requirements;
-                if (result.Backup != null) text += "\r\n\r\nPrevious files were saved to:\r\n" + result.Backup;
-                if (result.PreferenceError != null) text += "\r\n\r\nUpdate preferences could not be saved: " + result.PreferenceError;
-                MessageBox.Show(this, text, "Installation complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (OperationCanceledException)
-            {
-                status.Text = "Installation cancelled.";
-            }
+            bool cancelled = false;
+            try { installResult = await Task.Run(() => Updates.RunForegroundInstall(activePack, destination, reporter, token, activeFeed, enable)); }
+            catch (OperationCanceledException) { cancelled = true; notice = "Installation cancelled safely."; }
             catch (Exception error)
             {
                 var aggregate = error as AggregateException;
                 if (aggregate != null) error = aggregate.Flatten().InnerExceptions.First();
-                status.Text = "Installation failed. " + error.Message;
-                MessageBox.Show(this, error.Message, "Installation failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                installError = error.GetBaseException().Message;
             }
-            finally
+            finally { operation.Dispose(); operation = null; allowCancel = false; }
+            if (closeWhenFinished) { Close(); return; }
+            if (cancelled) Render(Page.Review);
+            else if (installError != null) Render(Page.Installing);
+            else
             {
-                cancellation.Dispose();
-                cancellation = null;
-                choosePack.Enabled = chooseFolder.Enabled = profiles.Enabled = gamePath.Enabled = updateFeed.Enabled = autoUpdate.Enabled = saveUpdates.Enabled = true;
-                cancel.Enabled = false;
-                RefreshInstall();
-                if (closeWhenFinished) Close();
+                try { preferences = Updates.Read(); } catch { }
+                Render(Page.Complete);
             }
         }
 
-        private static IEnumerable<ProfileFolder> FindProfiles()
+        private void ShowComplete()
         {
-            var result = new List<ProfileFolder>();
-            var app = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            AddProfile(result, "Official / shared .minecraft (verify the path)", Path.Combine(app, ".minecraft"));
-            AddProfile(result, "Legacy Launcher game (verify the path)", Path.Combine(app, "LegacyLauncher", "game"));
-            AddInstances(result, "Modrinth", Path.Combine(app, "ModrinthApp", "profiles"), false);
-            AddInstances(result, "Modrinth", Path.Combine(app, "com.modrinth.theseus", "profiles"), false);
-            AddInstances(result, "CurseForge", Path.Combine(home, "curseforge", "minecraft", "Instances"), false);
-            AddInstances(result, "CurseForge", Path.Combine(documents, "Curse", "Minecraft", "Instances"), false);
-            AddInstances(result, "Prism", Path.Combine(app, "PrismLauncher", "instances"), true);
-            AddInstances(result, "MultiMC", Path.Combine(app, "MultiMC", "instances"), true);
-            return result.GroupBy(item => item.Path, StringComparer.OrdinalIgnoreCase).Select(group => group.First());
+            var layout = PageLayout("You’re ready to play", "Exemplar is installed. Reopen your launcher, select the configured profile, then start Minecraft.");
+            var list = VerticalCards();
+            AddCard(list, SummaryCard("Installation complete", pack.Manifest.name + " " + pack.Manifest.versionId + "\r\n" + pack.Requirements, 100));
+            AddCard(list, SummaryCard("Launch this profile", selectedLauncher.Name + "  ·  " + selectedProfile.Name + "\r\n" + selectedProfile.GameDirectory, 117));
+            if (installResult != null && installResult.PreferenceError != null) AddCard(list, SummaryCard("Update setup needs attention", installResult.PreferenceError, 102, Warning));
+            else AddCard(list, SummaryCard("Background updates", backgroundUpdates ? "Enabled. Exemplar checks for new versions while Minecraft is closed." : "Disabled. Open this installer whenever you want to update your modpack.", 86));
+            if (installResult != null && installResult.Backup != null) AddCard(list, SummaryCard("Backup created", installResult.Backup, 85));
+            var actions = new FlowLayoutPanel { Height = 48, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Canvas };
+            actions.Controls.Add(ActionButton("Open game folder", delegate { OpenExternal(selectedProfile.GameDirectory); }, 160));
+            AddCard(list, actions);
+            layout.Controls.Add(list, 0, 2);
         }
 
-        private static void AddProfile(List<ProfileFolder> result, string label, string location)
+        private void RefreshActions()
         {
-            if (Directory.Exists(location)) result.Add(new ProfileFolder { Name = label, Path = location });
-        }
-
-        private static void AddInstances(List<ProfileFolder> result, string launcher, string root, bool nestedGame)
-        {
-            if (!Directory.Exists(root)) return;
-            try
+            back.Visible = page != Page.Welcome && page != Page.Complete;
+            back.Enabled = operation == null;
+            primary.Enabled = true;
+            if (operation != null)
             {
-                foreach (var child in Directory.GetDirectories(root))
+                primary.Text = allowCancel ? "Cancel" : "Please wait…";
+                primary.Enabled = allowCancel;
+                back.Enabled = false;
+            }
+            else
+            {
+                switch (page)
                 {
-                    string game = child;
-                    if (nestedGame)
-                    {
-                        if (Directory.Exists(Path.Combine(child, ".minecraft"))) game = Path.Combine(child, ".minecraft");
-                        else if (Directory.Exists(Path.Combine(child, "minecraft"))) game = Path.Combine(child, "minecraft");
-                        else continue;
-                    }
-                    AddProfile(result, launcher + " — " + Path.GetFileName(child), game);
+                    case Page.Welcome: primary.Text = pack == null ? "Download & start" : "Start setup"; break;
+                    case Page.Launcher: primary.Text = "Next"; primary.Enabled = selectedLauncher != null; break;
+                    case Page.Instance: primary.Text = "Next"; primary.Enabled = ProfileReady(); break;
+                    case Page.Review: primary.Text = "Install modpack"; primary.Enabled = ProfileReady(); break;
+                    case Page.Installing: primary.Text = "Retry"; break;
+                    case Page.Complete: primary.Text = "Finish"; break;
                 }
             }
-            catch (UnauthorizedAccessException) { }
-            catch (IOException) { }
+            primary.BackColor = primary.Enabled ? Accent : Border;
+            primary.ForeColor = primary.Enabled ? AccentInk : Muted;
+            footerStatus.Text = pack == null ? "No local modpack selected" : "Exemplar " + pack.Manifest.versionId;
+            openLog.Enabled = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExemplarOriginsInstaller", "updates.log"));
+        }
+
+        private async Task Advance()
+        {
+            if (operation != null) { RequestCancel(); return; }
+            switch (page)
+            {
+                case Page.Welcome: if (pack == null) await DownloadPack(true); else EnterLaunchers(); break;
+                case Page.Launcher: if (selectedLauncher != null) Render(Page.Instance); break;
+                case Page.Instance: if (ProfileReady()) Render(Page.Review); break;
+                case Page.Review: case Page.Installing: await Install(); break;
+                case Page.Complete: Close(); break;
+            }
+        }
+
+        private void GoBack()
+        {
+            if (operation != null) return;
+            if (page == Page.Launcher) Render(Page.Welcome);
+            else if (page == Page.Instance) Render(Page.Launcher);
+            else if (page == Page.Review) Render(Page.Instance);
+            else if (page == Page.Installing) Render(Page.Review);
+        }
+
+        private void RequestCancel()
+        {
+            if (operation == null || !allowCancel) return;
+            operation.Cancel();
+            allowCancel = false;
+            if (page == Page.Installing && progressDetails != null && !progressDetails.IsDisposed) progressDetails.Text = "Cancelling safely…";
+            if (page == Page.Welcome) { notice = "Cancelling download…"; Render(Page.Welcome); }
+            RefreshActions();
+        }
+
+        private void ShowLog()
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExemplarOriginsInstaller", "updates.log");
+            if (File.Exists(path)) OpenExternal(path);
+            else MessageBox.Show(this, "Exemplar has no background update log yet.", "Update log", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void OpenExternal(string target)
+        {
+            try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
+            catch (Exception error) { MessageBox.Show(this, error.Message, "Could not open", MessageBoxButtons.OK, MessageBoxIcon.Information); }
         }
     }
 }

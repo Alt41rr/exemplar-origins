@@ -156,7 +156,7 @@ namespace OriginsPackInstaller
             string file = Path.Combine(folder, release.sha512 + ".mrpack");
             if (!File.Exists(file) || new FileInfo(file).Length != release.fileSize || Downloads.Sha512(file) != release.sha512)
             {
-                string temp = file + "." + Guid.NewGuid().ToString("N") + ".part";
+                string temp = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".part");
                 try
                 {
                     using (var response = Request(new Uri(release.packUrl), cancellation))
@@ -174,6 +174,21 @@ namespace OriginsPackInstaller
             if (pack.Manifest.name != "Exemplar: Origins" || pack.Manifest.versionId != release.versionId)
                 throw new InvalidDataException("The release does not match the Exemplar: Origins update manifest.");
             return pack;
+        }
+
+        public static Pack DownloadLatestPack(string feed, CancellationToken cancellation)
+        {
+            using (var mutex = new Mutex(false, "Local\\ExemplarOriginsUpdateState"))
+            {
+                EnterStateMutex(mutex);
+                try
+                {
+                    var release = GetRelease(feed, cancellation);
+                    if (release.paused) throw new IOException("The current update channel is paused. Select a local .mrpack file instead.");
+                    return GetPack(release, cancellation);
+                }
+                finally { mutex.ReleaseMutex(); }
+            }
         }
 
         private static void SaveAfterInstall(Pack pack, string folder, string feed, bool enabled)
