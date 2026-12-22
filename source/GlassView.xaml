@@ -1,0 +1,196 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Exemplar: Origins" Width="1040" Height="760" MinWidth="900" MinHeight="680"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        Background="Transparent" Foreground="#FFF7EEE1" FontFamily="Segoe UI" FontSize="14"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="48" GlassFrameThickness="-1" ResizeBorderThickness="6" CornerRadius="24"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="BodyText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#FFC8BDAE"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="LineHeight" Value="22"/>
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#FFF8EDDC"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="GlassCard" TargetType="Border">
+            <Setter Property="CornerRadius" Value="20"/>
+            <Setter Property="Padding" Value="24,21"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint=".75,1">
+                        <GradientStop Color="#64FFF2DE" Offset="0"/>
+                        <GradientStop Color="#12FFF2DE" Offset=".45"/>
+                        <GradientStop Color="#2EFFF2DE" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#25FFF2DE" Offset="0"/>
+                        <GradientStop Color="#10FFF2DE" Offset=".5"/>
+                        <GradientStop Color="#0AFFF2DE" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="#FFF5EBDD"/>
+            <Setter Property="Background" Value="#18FFF4E5"/>
+            <Setter Property="BorderBrush" Value="#45FFF0D8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="24,12"/>
+            <Setter Property="MinHeight" Value="46"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}" CornerRadius="24">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#FFFFF3E2"/>
+                                <Setter TargetName="Surface" Property="Background" Value="#36FFF0DC"/>
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#9AFFF0DC"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FFF8DFB8"/>
+                                <Setter TargetName="Surface" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter Property="Foreground" Value="#FFFFF3E2"/>
+                                <Setter TargetName="Surface" Property="Background" Value="#50E9C797"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value=".4"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="StepLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#FFB8AA97"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="16,10"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#FFF5EBDD"/>
+            <Setter Property="Margin" Value="0,8,0,8"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="ScrollViewer">
+            <Setter Property="PanningMode" Value="VerticalOnly"/>
+        </Style>
+    </Window.Resources>
+    <Border CornerRadius="24" BorderThickness="1" BorderBrush="#54F3DFBF">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#99332E28" Offset="0"/>
+                <GradientStop Color="#AB1D1B19" Offset=".55"/>
+                <GradientStop Color="#9D2A251F" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
+        <Grid ClipToBounds="True">
+            <Viewbox Stretch="UniformToFill" IsHitTestVisible="False" Opacity=".88">
+                <Canvas Width="1040" Height="760" ClipToBounds="True">
+                    <Canvas.Resources>
+                        <LinearGradientBrush x:Key="Orbit" StartPoint="0,1" EndPoint=".85,.12">
+                            <GradientStop Color="#00191512" Offset="0"/>
+                            <GradientStop Color="#2C8A6C56" Offset=".30"/>
+                            <GradientStop Color="#846B5547" Offset=".58"/>
+                            <GradientStop Color="#B8B5987F" Offset=".82"/>
+                            <GradientStop Color="#BDE8CBA7" Offset=".94"/>
+                            <GradientStop Color="#317A6559" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Canvas.Resources>
+                    <Path Fill="{StaticResource Orbit}" Data="M 485,-70 C 1180,120 530,445 1080,772 C 838,516 1035,369 1048,192 C 1065,64 890,-49 720,-86 Z"/>
+                    <Path Fill="{StaticResource Orbit}" Opacity=".65" Data="M 728,-46 C 1165,172 720,444 1080,692 C 914,461 1165,298 1100,100 C 1068,2 912,-84 728,-46 Z"/>
+                    <Path Stroke="#559B8168" StrokeThickness="1.2" Data="M 485,-70 C 1180,120 530,445 1080,772"/>
+                    <Path Stroke="#75D7BA97" StrokeThickness="1" Data="M 728,-46 C 1165,172 720,444 1080,692"/>
+                </Canvas>
+            </Viewbox>
+            <Grid IsHitTestVisible="False" Opacity=".7">
+                <Grid.Background>
+                    <RadialGradientBrush Center=".08,.08" GradientOrigin=".08,.08" RadiusX=".85" RadiusY=".85">
+                        <GradientStop Color="#427E633E" Offset="0"/>
+                        <GradientStop Color="#006E5436" Offset="1"/>
+                    </RadialGradientBrush>
+                </Grid.Background>
+            </Grid>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="72"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="86"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="32,0,18,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image x:Name="BrandIcon" Width="32" Height="32" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="Exemplar: Origins" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="MinimizeButton" Content="&#x2014;" Width="38" MinHeight="34" Padding="0" Margin="0,0,6,0" Background="#00FFFFFF" BorderThickness="0" shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimize"/>
+                        <Button x:Name="CloseButton" Content="&#x00D7;" Width="38" MinHeight="34" Padding="0" Background="#00FFFFFF" BorderThickness="0" FontSize="21" shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Close"/>
+                    </StackPanel>
+                </Grid>
+                <Border Grid.Row="1" HorizontalAlignment="Left" Margin="44,10,44,0" CornerRadius="22" BorderThickness="1" BorderBrush="#24EED8B8" Background="#0FFFF1DD">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="StepOne" Text="Launcher" Style="{StaticResource StepLabel}"/>
+                        <TextBlock x:Name="StepTwo" Text="Instance" Style="{StaticResource StepLabel}"/>
+                        <TextBlock x:Name="StepThree" Text="Review" Style="{StaticResource StepLabel}"/>
+                        <TextBlock x:Name="StepFour" Text="Install" Style="{StaticResource StepLabel}"/>
+                    </StackPanel>
+                </Border>
+                <Grid Grid.Row="2" Margin="44,28,44,0">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock x:Name="PageTitle" Text="Make yourself at home." FontSize="32" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,18,0"/>
+                        <TextBlock x:Name="StepText" Grid.Column="1" Foreground="#FFD6BC97" FontSize="12" VerticalAlignment="Center"/>
+                    </Grid>
+                    <TextBlock x:Name="PageSubtitle" Grid.Row="1" Style="{StaticResource BodyText}" Margin="0,10,0,24" MaxWidth="780" HorizontalAlignment="Left"/>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0">
+                        <StackPanel x:Name="ContentHost" Margin="0,0,0,8"/>
+                    </ScrollViewer>
+                </Grid>
+                <Grid Grid.Row="3" Margin="44,16,44,18">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock x:Name="FooterStatus" Foreground="#FFBCAE9B" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,24,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button x:Name="BackButton" Content="Back" MinWidth="94" Margin="0,0,10,0"/>
+                        <Button x:Name="NextButton" Content="Start setup" MinWidth="154" Foreground="#FF2B241B">
+                            <Button.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint=".75,1">
+                                    <GradientStop Color="#FFF3DBB7" Offset="0"/>
+                                    <GradientStop Color="#E5C7A06B" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Button.Background>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

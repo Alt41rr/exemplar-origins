@@ -30,4 +30,4 @@ Publish a new version of the `.mrpack` with a new `versionId`, matching the upda
 
 ## Installer appearance
 
-Installer 1.2.0 uses a sepia palette, rounded controls, glass-style highlights, and an original crescent-and-star emblem. Supported Windows 11 systems use a native Acrylic frame. Other systems use the opaque theme. Download the latest EXE to get the new appearance.
+Installer 1.3.0 uses a WPF interface with translucent sepia panels, rounded controls and a crescent-and-star emblem. On supported Windows 11 systems, the wizard uses Windows Acrylic across the full window. Download the latest EXE to get the redesigned interface.

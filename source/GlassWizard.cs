@@ -1,0 +1,164 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Forms = System.Windows.Forms;
+
+namespace OriginsPackInstaller
+{
+    internal sealed partial class InstallerWindow
+    {
+        public readonly Window View;
+        private readonly StackPanel host;
+        private readonly Button nextButton, backButton;
+        private ProgressBar progressBar;
+        private TextBlock progressStatus, progressDetails;
+        private sealed class DialogHandle : Forms.IWin32Window { public IntPtr Handle { get; set; } }
+        private DialogHandle DialogOwner { get { return new DialogHandle { Handle = new WindowInteropHelper(View).Handle }; } }
+        private T Get<T>(string name) where T : class { return (T)View.FindName(name); }
+
+        public InstallerWindow()
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            using (var stream = assembly.GetManifestResourceStream("GlassView")) View = (Window)XamlReader.Load(stream);
+            host = Get<StackPanel>("ContentHost");
+            nextButton = Get<Button>("NextButton");
+            backButton = Get<Button>("BackButton");
+            using (var stream = assembly.GetManifestResourceStream("ExemplarEmblem"))
+            {
+                var icon = new BitmapImage();
+                icon.BeginInit(); icon.CacheOption = BitmapCacheOption.OnLoad; icon.StreamSource = stream; icon.EndInit();
+                icon.Freeze(); View.Icon = icon; var emblem = Get<Image>("BrandIcon"); emblem.Source = icon; emblem.Clip = new EllipseGeometry(new System.Windows.Point(emblem.Width / 2, emblem.Height / 2), emblem.Width / 2, emblem.Height / 2);
+            }
+            nextButton.Click += async delegate { await Advance(); };
+            backButton.Click += delegate { GoBack(); };
+            Get<Button>("CloseButton").Click += delegate { View.Close(); };
+            Get<Button>("MinimizeButton").Click += delegate { View.WindowState = System.Windows.WindowState.Minimized; };
+            View.SourceInitialized += delegate { if (!GlassBackdrop.Apply(View)) View.Background = new SolidColorBrush(Color.FromRgb(29,26,24)); };
+            View.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e)
+            {
+                if (operation != null) { e.Cancel = true; closeWhenFinished = true; RequestCancel(); }
+            };
+            LoadPreferences(); FindLocalPack(); Render(Page.Welcome);
+        }
+        private TextBlock LabelText(string text, string style)
+        { return new TextBlock { Text = text, Style = (Style)View.FindResource(style) }; }
+        private void PanelText(string title, string text)
+        {
+            var body = new StackPanel();
+            body.Children.Add(LabelText(title, "CardTitle"));
+            body.Children.Add(LabelText(text, "BodyText"));
+            host.Children.Add(new Border { Style = (Style)View.FindResource("GlassCard"), Child = body });
+        }
+        private Button Command(string label, Action run)
+        {
+            var b = new Button { Content = label, Margin = new Thickness(0,0,8,8) };
+            b.Click += delegate { run(); }; return b;
+        }
+        private void Commands(params Button[] buttons)
+        {
+            var row = new WrapPanel();
+            foreach (var button in buttons) row.Children.Add(button);
+            host.Children.Add(row);
+        }
+        private void Pick(string title, string detail, bool selected, Action choose)
+        {
+            var body = new StackPanel();
+            body.Children.Add(LabelText(title, "CardTitle")); body.Children.Add(LabelText(detail,"BodyText"));
+            var button = Command(title, choose);
+            button.Content = body; button.HorizontalContentAlignment = HorizontalAlignment.Left;
+            button.Padding = new Thickness(22,13,22,13);
+            if (selected) button.BorderBrush = Brushes.Wheat;
+            host.Children.Add(button);
+        }
+        private void Toggle(string title, bool initial, Action<bool> changed)
+        {
+            var check = new CheckBox { Content = title, IsChecked = initial };
+            check.Checked += delegate { changed(true); RefreshActions(); };
+            check.Unchecked += delegate { changed(false); RefreshActions(); }; host.Children.Add(check);
+        }
+        private void Render(Page value)
+        {
+            bool moved = page != value; page = value; host.Children.Clear();
+            string[] titles = { "Install Exemplar: Origins", "Choose your launcher", "Select your game profile", "Review your installation", "Installing Exemplar", "Ready to play" };
+            string[] subtitles = { "Prepare a dedicated profile for your next session.", "Select the launcher you use for Minecraft.", "Choose a profile with the required game and loader versions.", "Check the destination and update preferences.", "Files are verified before installation.", "Reopen your launcher and select the profile below." };
+            Get<TextBlock>("PageTitle").Text = titles[(int)page]; Get<TextBlock>("PageSubtitle").Text = subtitles[(int)page];
+            Get<TextBlock>("StepText").Text = page == Page.Welcome ? "SETUP" : page == Page.Complete ? "COMPLETE" : "STEP " + (int)page + " OF 4";
+            var steps = new[] {"StepOne","StepTwo","StepThree","StepFour"};
+            for (int i=0;i<4;i++) Get<TextBlock>(steps[i]).Opacity = i+1 == (int)page ? 1 : .65;
+            if (page == Page.Welcome)
+            {
+                PanelText("Modpack", pack == null ? "Download the latest release or choose a local .mrpack file." : PackSummary());
+                PanelText("Before you begin", "Create a dedicated Fabric profile in your launcher, then close the launcher and Minecraft.");
+                Commands(Command("Choose pack file", BrowsePack), Command("Download latest", async delegate { await DownloadPack(false); }));
+                if (!String.IsNullOrEmpty(preferences.GameFolder)) Commands(Command("Manage updates", ManageUpdates),Command("Update log",ShowLog));
+            }
+            if (page == Page.Launcher) foreach(var entry in launchers)
+            {
+                var choice = entry;
+                Pick(choice.Name, choice.Profiles.Count == 0 ? "Choose the game folder manually" : choice.Profiles.Count + " profiles detected", selectedLauncher == choice,
+                    delegate { if(selectedLauncher != choice){ selectedProfile=null; confirmedProfile=false; } selectedLauncher=choice; Render(page); });
+            }
+            if (page == Page.Instance)
+            {
+                var list = selectedLauncher.Profiles.ToList();
+                if (selectedProfile != null && !list.Contains(selectedProfile)) list.Insert(0,selectedProfile);
+                if(list.Count == 0) PanelText("No profiles found",pack.Requirements + ". Create a matching profile and refresh, or browse to its folder.");
+                foreach(var entry in list)
+                {
+                    var profile = entry; string detail;
+                    if(profile.Compatibility(pack,out detail) == ProfileCompatibility.Mismatch) PanelText(profile.Name + " · unavailable",detail);
+                    else Pick(profile.Name,profile.VersionDescription + " · " + detail, SameProfile(profile,selectedProfile),
+                        delegate { if (!SameProfile(profile,selectedProfile)) confirmedProfile=false; selectedProfile=profile; Render(page); });
+                }
+                if(NeedsConfirmation()) Toggle("I verified this profile uses " + pack.Requirements,confirmedProfile,x => confirmedProfile=x);
+                Commands(Command("Browse game folder", BrowseInstance), Command("Refresh", delegate { Discover(); Render(page); }), Command("Fabric setup", delegate { OpenExternal("https://fabricmc.net/use/installer/"); }));
+            }
+            if (page == Page.Review)
+            {
+                PanelText("Modpack",PackSummary()); PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
+                Toggle("Keep this profile updated in the background",backgroundUpdates,x => backgroundUpdates=x);
+                Commands(Command("Change update source",EditSource));
+            }
+            if(page == Page.Installing)
+            {
+                PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
+                progressStatus = LabelText(installError == null ? "Preparing files…" : "Installation stopped","CardTitle");
+                progressDetails = LabelText(installError ?? "", "BodyText");
+                progressBar = new ProgressBar { Maximum=Math.Max(1,pack.Files.Count), Height=8, Margin=new Thickness(0,10,0,12) };
+                host.Children.Add(progressStatus);host.Children.Add(progressBar);host.Children.Add(progressDetails);
+            }
+            if(page == Page.Complete)
+            {
+                PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
+                PanelText("Background updates",installResult.PreferenceError ?? (backgroundUpdates ? "Enabled" : "Disabled"));
+                if(installResult.Backup != null) PanelText("Backup saved", installResult.Backup);
+                Commands(Command("Open game folder",delegate { OpenExternal(selectedProfile.GameDirectory); }));
+            }
+            if(!String.IsNullOrWhiteSpace(notice)) PanelText("Setup information",notice);
+            host.IsEnabled = operation == null;
+            var scroll = GUIScrollParent(host); if(moved && scroll != null) scroll.ScrollToTop();
+            RefreshActions();
+        }
+        private static ScrollViewer GUIScrollParent(DependencyObject element)
+        {
+            while(element != null && !(element is ScrollViewer)) element = VisualTreeHelper.GetParent(element);
+            return element as ScrollViewer;
+        }
+        private void RefreshActions()
+        {
+            backButton.Visibility = page == Page.Welcome || page == Page.Complete ? Visibility.Collapsed : Visibility.Visible;
+            backButton.IsEnabled = operation == null;
+            string[] actions = {pack == null ? "Download & start" : "Start setup","Continue","Continue","Install modpack","Retry","Finish"};
+            nextButton.Content = operation == null ? actions[(int)page] : allowCancel ? "Cancel" : "Please wait…";
+            nextButton.IsEnabled = operation != null ? allowCancel : page == Page.Launcher ? selectedLauncher != null : page == Page.Instance || page == Page.Review ? ProfileReady() : true;
+            Get<TextBlock>("FooterStatus").Text = pack == null ? "Exemplar: Origins" : "Exemplar: Origins  /  " + pack.Manifest.versionId;
+        }
+    }
+}

@@ -23,7 +23,7 @@ namespace OriginsPackInstaller
         [DllImport("dwmapi.dll", PreserveSig = true)]
         private static extern int DwmExtendFrameIntoClientArea(IntPtr window, ref Margins margins);
 
-        public static bool TryApply(Form window, int frameWidth)
+        public static bool Apply(System.Windows.Window window)
         {
             if (SystemInformation.HighContrast) return false;
             try
@@ -31,18 +31,18 @@ namespace OriginsPackInstaller
                 bool composition;
                 if (DwmIsCompositionEnabled(out composition) < 0 || !composition) return false;
                 int acrylic = 3;
-                if (DwmSetWindowAttribute(window.Handle, 38, ref acrylic, sizeof(int)) < 0) return false;
-                var margins = new Margins { Left = frameWidth, Right = frameWidth, Top = frameWidth, Bottom = frameWidth };
-                if (DwmExtendFrameIntoClientArea(window.Handle, ref margins) < 0)
+                if (DwmSetWindowAttribute(new System.Windows.Interop.WindowInteropHelper(window).Handle, 38, ref acrylic, sizeof(int)) < 0) return false;
+                var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+                if (DwmExtendFrameIntoClientArea(new System.Windows.Interop.WindowInteropHelper(window).Handle, ref margins) < 0)
                 {
                     int disabled = 1;
-                    DwmSetWindowAttribute(window.Handle, 38, ref disabled, sizeof(int));
+                    DwmSetWindowAttribute(new System.Windows.Interop.WindowInteropHelper(window).Handle, 38, ref disabled, sizeof(int));
                     return false;
                 }
                 int defaultCaption = unchecked((int)0xffffffff);
-                DwmSetWindowAttribute(window.Handle, 35, ref defaultCaption, sizeof(int));
-                window.BackColor = Color.Black;
-                window.Padding = new Padding(frameWidth);
+                DwmSetWindowAttribute(new System.Windows.Interop.WindowInteropHelper(window).Handle, 35, ref defaultCaption, sizeof(int));
+                var source = System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(window).Handle); source.CompositionTarget.BackgroundColor = System.Windows.Media.Colors.Transparent;
+                window.Background = System.Windows.Media.Brushes.Transparent;
                 return true;
             }
             catch (DllNotFoundException) { return false; }
