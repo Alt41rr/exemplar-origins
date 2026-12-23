@@ -8,9 +8,9 @@ Version 1.2.1 adds Sit! and its required dependency OtterLib as server-side mods
 
 **[Exemplar: Origins 1.2.1 — Windows installer bundle](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/downloads/Exemplar.Origins.1.2.1.Windows.zip)**
 
-[Standalone installer v1.4.2](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe) · [Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.1.2.1.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
+[Standalone installer v1.4.3](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe) · [Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.1.2.1.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
 
-Extract the bundle, close Minecraft and its launcher, and open Exemplar Origins.exe. Choose a dedicated game profile. Legacy Launcher users can select automatic Fabric setup. The installer verifies downloaded mods and can enable background updates.
+Extract the bundle, close Minecraft and its launcher, and open Exemplar Origins.exe. Choose a dedicated game profile. Legacy Launcher users can select automatic Fabric setup and browse for their launcher executable or Minecraft game folder. The installer verifies downloaded mods and can enable background updates.
 
 The EXE is unsigned. Its C# source is in source/. Third-party mods are downloaded from their pinned project URLs.
 

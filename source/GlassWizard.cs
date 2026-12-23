@@ -110,10 +110,12 @@ namespace OriginsPackInstaller
                 bool canAuto = selectedLauncher.Key == "legacy" && pack.Manifest.dependencies.ContainsKey("fabric-loader");
                 if (canAuto) Pick("Set up Fabric automatically", "Download the required loader and create the Legacy version profile", automaticLegacyFabric,
                     delegate { if (!automaticLegacyFabric) SetupLegacyFabric(); });
-                if (canAuto && automaticLegacyFabric)
+                if (canAuto)
                 {
-                    PanelText("Legacy game folder", selectedProfile.GameDirectory + " · Uses the shared game folder when Legacy subfolders are disabled.");
-                    Commands(Command("Change Legacy game folder", BrowseLegacyRoot));
+                    PanelText("Legacy Launcher location", (String.IsNullOrEmpty(legacyLauncherPath) ? "Launcher executable not selected (optional)." : legacyLauncherPath) +
+                        "\nGame folder: " + (automaticLegacyFabric && selectedProfile != null ? selectedProfile.GameDirectory : LegacyDefaultRoot()) +
+                        "\nChoose the game data folder used by Legacy Launcher. It normally contains versions and libraries.");
+                    Commands(Command("Choose launcher EXE…", BrowseLegacyLauncher), Command("Choose game folder…", BrowseLegacyRoot));
                 }
                 var list = selectedLauncher.Profiles.ToList();
                 if (!automaticLegacyFabric && selectedProfile != null && !list.Contains(selectedProfile)) list.Insert(0,selectedProfile);

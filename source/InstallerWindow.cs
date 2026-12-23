@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Exemplar: Origins")]
 [assembly: AssemblyProduct("Exemplar: Origins")]
 [assembly: AssemblyDescription("Exemplar: Origins modpack installer")]
-[assembly: AssemblyVersion("1.4.2.0")]
-[assembly: AssemblyFileVersion("1.4.2.0")]
+    [assembly: AssemblyVersion("1.4.3.0")]
+    [assembly: AssemblyFileVersion("1.4.3.0")]
 
 namespace OriginsPackInstaller
 {
@@ -183,7 +183,7 @@ namespace OriginsPackInstaller
         {
             if (pack == null || !pack.Manifest.dependencies.ContainsKey("fabric-loader")) return;
             if (String.IsNullOrWhiteSpace(root))
-                root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
+                root = LegacyDefaultRoot();
             selectedProfile = new GameProfile {
                 Name = "Exemplar: Origins · automatic Fabric", Launcher = "Legacy Launcher", GameDirectory = Path.GetFullPath(root),
                 Minecraft = pack.Manifest.dependencies["minecraft"], Loader = "fabric", LoaderVersion = pack.Manifest.dependencies["fabric-loader"]
@@ -192,11 +192,33 @@ namespace OriginsPackInstaller
             confirmedProfile = false;
             Render(Page.Instance);
         }
+        private static string LegacyDefaultRoot()
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
+        }
+        private string legacyLauncherPath;
+        private void BrowseLegacyLauncher()
+        {
+            using (var dialog = new OpenFileDialog { Title = "Locate Legacy Launcher executable", Filter = "Windows applications (*.exe)|*.exe", CheckFileExists = true })
+            {
+                if (!String.IsNullOrEmpty(legacyLauncherPath) && File.Exists(legacyLauncherPath)) dialog.FileName = legacyLauncherPath;
+                if (dialog.ShowDialog(DialogOwner) != DialogResult.OK) return;
+                legacyLauncherPath = Path.GetFullPath(dialog.FileName);
+                BrowseLegacyRoot();
+                Render(Page.Instance);
+            }
+        }
         private void BrowseLegacyRoot()
         {
-            using (var dialog = new FolderBrowserDialog { Description = "Select Legacy Launcher's Minecraft root game folder", ShowNewFolderButton = true })
+            using (var dialog = new FolderBrowserDialog { Description = "Select the Minecraft game data folder used by Legacy Launcher (usually .minecraft).", ShowNewFolderButton = true })
             {
-                if (selectedProfile != null && Directory.Exists(selectedProfile.GameDirectory)) dialog.SelectedPath = selectedProfile.GameDirectory;
+                string launcherFolder = String.IsNullOrEmpty(legacyLauncherPath) ? null : Path.GetDirectoryName(legacyLauncherPath);
+                string nearbyGame = launcherFolder == null ? null : new[] { Path.Combine(launcherFolder, ".minecraft"), Path.Combine(launcherFolder, "game"), launcherFolder }
+                    .FirstOrDefault(p => Directory.Exists(Path.Combine(p, "versions")));
+                if (nearbyGame != null) dialog.SelectedPath = nearbyGame;
+                else if (selectedProfile != null && Directory.Exists(selectedProfile.GameDirectory)) dialog.SelectedPath = selectedProfile.GameDirectory;
+                else if (Directory.Exists(LegacyDefaultRoot())) dialog.SelectedPath = LegacyDefaultRoot();
+                else if (!String.IsNullOrEmpty(legacyLauncherPath)) dialog.SelectedPath = Path.GetDirectoryName(legacyLauncherPath);
                 if (dialog.ShowDialog(DialogOwner) == DialogResult.OK) SetupLegacyFabric(dialog.SelectedPath);
             }
         }
