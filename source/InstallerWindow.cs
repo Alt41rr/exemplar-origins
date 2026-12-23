@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Exemplar: Origins")]
 [assembly: AssemblyProduct("Exemplar: Origins")]
 [assembly: AssemblyDescription("Exemplar: Origins modpack installer")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.4.2.0")]
+[assembly: AssemblyFileVersion("1.4.2.0")]
 
 namespace OriginsPackInstaller
 {
@@ -54,6 +54,7 @@ namespace OriginsPackInstaller
         private Pack pack;
         private LauncherChoice selectedLauncher;
         private GameProfile selectedProfile;
+        private bool automaticLegacyFabric;
         private UpdateSettings preferences;
         private string feedUrl;
         private bool backgroundUpdates;
@@ -178,6 +179,27 @@ namespace OriginsPackInstaller
             string detail;
             return selectedProfile.Compatibility(pack, out detail) == ProfileCompatibility.Unverified || selectedProfile.SharedDirectory;
         }
+        private void SetupLegacyFabric(string root = null)
+        {
+            if (pack == null || !pack.Manifest.dependencies.ContainsKey("fabric-loader")) return;
+            if (String.IsNullOrWhiteSpace(root))
+                root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
+            selectedProfile = new GameProfile {
+                Name = "Exemplar: Origins · automatic Fabric", Launcher = "Legacy Launcher", GameDirectory = Path.GetFullPath(root),
+                Minecraft = pack.Manifest.dependencies["minecraft"], Loader = "fabric", LoaderVersion = pack.Manifest.dependencies["fabric-loader"]
+            };
+            automaticLegacyFabric = true;
+            confirmedProfile = false;
+            Render(Page.Instance);
+        }
+        private void BrowseLegacyRoot()
+        {
+            using (var dialog = new FolderBrowserDialog { Description = "Select Legacy Launcher's Minecraft root game folder", ShowNewFolderButton = true })
+            {
+                if (selectedProfile != null && Directory.Exists(selectedProfile.GameDirectory)) dialog.SelectedPath = selectedProfile.GameDirectory;
+                if (dialog.ShowDialog(DialogOwner) == DialogResult.OK) SetupLegacyFabric(dialog.SelectedPath);
+            }
+        }
         private void BrowseInstance()
         {
             using (var dialog = new FolderBrowserDialog { Description = "Select the game directory for the chosen launcher profile", ShowNewFolderButton = true })
@@ -187,6 +209,7 @@ namespace OriginsPackInstaller
                 if (dialog.ShowDialog(DialogOwner) != DialogResult.OK) return;
                 string path = Path.GetFullPath(dialog.SelectedPath);
                 selectedProfile = ResolveBrowsedProfile(path);
+                automaticLegacyFabric = false;
                 confirmedProfile = false;
                 Render(Page.Instance);
             }
@@ -271,7 +294,15 @@ namespace OriginsPackInstaller
                 if (update.Message == "Installing files. Please wait…") { progressStatus.Text = "Installing verified files"; allowCancel = false; RefreshActions(); }
             });
             bool cancelled = false;
-            try { installResult = await Task.Run(() => Updates.RunForegroundInstall(activePack, destination, reporter, token, activeFeed, enable)); }
+            bool setupFabric = automaticLegacyFabric;
+            try { installResult = await Task.Run(() => {
+                if (setupFabric)
+                {
+                    ((IProgress<InstallProgress>)reporter).Report(new InstallProgress { Done = 0, Total = activePack.Files.Count, Message = "Downloading Fabric and creating the Legacy Launcher profile…" });
+                    LegacyFabricSetup.Install(activePack, destination, token);
+                }
+                return Updates.RunForegroundInstall(activePack, destination, reporter, token, activeFeed, enable);
+            }); }
             catch (OperationCanceledException) { cancelled = true; notice = "Installation cancelled safely."; }
             catch (Exception error)
             {
@@ -295,7 +326,10 @@ namespace OriginsPackInstaller
             switch (page)
             {
                 case Page.Welcome: if (pack == null) await DownloadPack(true); else EnterLaunchers(); break;
-                case Page.Launcher: if (selectedLauncher != null) Render(Page.Instance); break;
+                case Page.Launcher:
+                    if (selectedLauncher != null && selectedLauncher.Key == "legacy" && pack.Manifest.dependencies.ContainsKey("fabric-loader") && selectedProfile == null) SetupLegacyFabric();
+                    else if (selectedLauncher != null) Render(Page.Instance);
+                    break;
                 case Page.Instance: if (ProfileReady()) Render(Page.Review); break;
                 case Page.Review: case Page.Installing: await Install(); break;
                 case Page.Complete: View.Close(); break;
@@ -356,3 +390,4 @@ namespace OriginsPackInstaller
         }
     }
 }
+

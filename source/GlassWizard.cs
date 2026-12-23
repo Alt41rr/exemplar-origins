@@ -95,7 +95,7 @@ namespace OriginsPackInstaller
             if (page == Page.Welcome)
             {
                 PanelText("Modpack", pack == null ? "Download the latest release or choose a local .mrpack file." : PackSummary());
-                PanelText("Before you begin", "Create a dedicated Fabric profile in your launcher, then close the launcher and Minecraft.");
+                PanelText("Before you begin", "Close your launcher and Minecraft before installing. Legacy Launcher can set up Fabric automatically.");
                 Commands(Command("Choose pack file", BrowsePack), Command("Download latest", async delegate { await DownloadPack(false); }));
                 if (!String.IsNullOrEmpty(preferences.GameFolder)) Commands(Command("Manage updates", ManageUpdates),Command("Update log",ShowLog));
             }
@@ -103,32 +103,42 @@ namespace OriginsPackInstaller
             {
                 var choice = entry;
                 Pick(choice.Name, choice.Profiles.Count == 0 ? "Choose the game folder manually" : choice.Profiles.Count + " profiles detected", selectedLauncher == choice,
-                    delegate { if(selectedLauncher != choice){ selectedProfile=null; confirmedProfile=false; } selectedLauncher=choice; Render(page); });
+                    delegate { if(selectedLauncher != choice){ selectedProfile=null; confirmedProfile=false; automaticLegacyFabric=false; } selectedLauncher=choice; Render(page); });
             }
             if (page == Page.Instance)
             {
+                bool canAuto = selectedLauncher.Key == "legacy" && pack.Manifest.dependencies.ContainsKey("fabric-loader");
+                if (canAuto) Pick("Set up Fabric automatically", "Download the required loader and create the Legacy version profile", automaticLegacyFabric,
+                    delegate { if (!automaticLegacyFabric) SetupLegacyFabric(); });
+                if (canAuto && automaticLegacyFabric)
+                {
+                    PanelText("Legacy game folder", selectedProfile.GameDirectory + " · Uses the shared game folder when Legacy subfolders are disabled.");
+                    Commands(Command("Change Legacy game folder", BrowseLegacyRoot));
+                }
                 var list = selectedLauncher.Profiles.ToList();
-                if (selectedProfile != null && !list.Contains(selectedProfile)) list.Insert(0,selectedProfile);
-                if(list.Count == 0) PanelText("No profiles found",pack.Requirements + ". Create a matching profile and refresh, or browse to its folder.");
+                if (!automaticLegacyFabric && selectedProfile != null && !list.Contains(selectedProfile)) list.Insert(0,selectedProfile);
+                if(list.Count == 0 && !canAuto) PanelText("No profiles found",pack.Requirements + ". Create a matching profile and refresh, or browse to its folder.");
                 foreach(var entry in list)
                 {
                     var profile = entry; string detail;
                     if(profile.Compatibility(pack,out detail) == ProfileCompatibility.Mismatch) PanelText(profile.Name + " · unavailable",detail);
                     else Pick(profile.Name,profile.VersionDescription + " · " + detail, SameProfile(profile,selectedProfile),
-                        delegate { if (!SameProfile(profile,selectedProfile)) confirmedProfile=false; selectedProfile=profile; Render(page); });
+                        delegate { if (!SameProfile(profile,selectedProfile)) confirmedProfile=false; automaticLegacyFabric=false; selectedProfile=profile; Render(page); });
                 }
                 if(NeedsConfirmation()) Toggle("I verified this profile uses " + pack.Requirements,confirmedProfile,x => confirmedProfile=x);
-                Commands(Command("Browse game folder", BrowseInstance), Command("Refresh", delegate { Discover(); Render(page); }), Command("Fabric setup", delegate { OpenExternal("https://fabricmc.net/use/installer/"); }));
+                Commands(Command("Browse game folder", BrowseInstance), Command("Refresh", delegate { automaticLegacyFabric=false; Discover(); Render(page); }));
             }
             if (page == Page.Review)
             {
                 PanelText("Modpack",PackSummary()); PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
+                if (automaticLegacyFabric) PanelText("Fabric setup", "The installer will download Fabric and create the Legacy Launcher version profile.");
                 Toggle("Keep this profile updated in the background",backgroundUpdates,x => backgroundUpdates=x);
                 Commands(Command("Change update source",EditSource));
             }
             if(page == Page.Installing)
             {
                 PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
+                if (automaticLegacyFabric) PanelText("Next step", "Restart Legacy Launcher and select fabric-loader-" + selectedProfile.LoaderVersion + "-" + selectedProfile.Minecraft + ".");
                 progressStatus = LabelText(installError == null ? "Preparing files…" : "Installation stopped","CardTitle");
                 progressDetails = LabelText(installError ?? "", "BodyText");
                 progressBar = new ProgressBar { Maximum=Math.Max(1,pack.Files.Count), Height=8, Margin=new Thickness(0,10,0,12) };

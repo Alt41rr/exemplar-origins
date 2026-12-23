@@ -18,6 +18,7 @@ namespace OriginsPackInstaller
         public string GameFolder { get; set; }
         public string PackPath { get; set; }
         public string InstalledSha512 { get; set; }
+        public string InstalledVersion { get; set; }
         public string Requirements { get; set; }
         public bool Enabled { get; set; }
     }
@@ -195,7 +196,7 @@ namespace OriginsPackInstaller
         {
             if (enabled) ValidateFeed(feed);
             var settings = new UpdateSettings { PackPath = pack.Source, GameFolder = folder, FeedUrl = feed,
-                Enabled = enabled, InstalledSha512 = Downloads.Sha512(pack.Source), Requirements = pack.Requirements };
+                Enabled = enabled, InstalledSha512 = Downloads.Sha512(pack.Source), InstalledVersion = pack.Manifest.versionId, Requirements = pack.Requirements };
             SaveSettings(settings);
         }
 
@@ -358,10 +359,13 @@ namespace OriginsPackInstaller
                         var release = GetRelease(settings.FeedUrl, cancellation.Token);
                         if (release.paused) return;
                         if (release.sha512 == settings.InstalledSha512) return;
+                        Version installedVersion, remoteVersion;
+                        if (Version.TryParse(settings.InstalledVersion, out installedVersion) && Version.TryParse(release.versionId, out remoteVersion) && remoteVersion <= installedVersion) return;
                         var pack = GetPack(release, cancellation.Token);
                         if (pack.Requirements != settings.Requirements) throw new IOException("Update requires a different game or loader version. Create or update the launcher profile manually before installing it.");
                         Installer.Run(pack, settings.GameFolder, new QuietProgress(), cancellation.Token, () => !MinecraftRunning());
                         settings.InstalledSha512 = release.sha512;
+                        settings.InstalledVersion = release.versionId;
                         settings.PackPath = pack.Source;
                         Write(settings);
                         Log("Updated Exemplar: Origins to " + release.versionId);
@@ -386,3 +390,4 @@ namespace OriginsPackInstaller
         }
     }
 }
+

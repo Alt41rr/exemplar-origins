@@ -1,35 +1,25 @@
 # Exemplar: Origins
 
-Choose an origin and build a world with your friends in this Minecraft Java 1.20.1 survival modpack for Fabric. Build machines with Create, take on bounties, and revive fallen teammates. Modpack 1.1.2 adds Voice Chat Interaction and includes 17 playable origins inspired by Dungeons & Dragons.
+A lightweight, Origins-focused Minecraft Java 1.20.1 survival pack for Fabric Loader 0.19.5. Explore 17 Dungeons & Dragons-inspired origins, choose an Aspect, and play with voice chat.
 
-The Windows installer (v1.4.0) guides you through choosing a launcher and game profile, installing the pack, and turning on optional background updates.
+Version 1.2.0 removes Create and its expansions, Better End, Better Nether, Distant Horizons, several decoration mods, and other optional content. The client pack contains 152 mods. The server uses 110 pack mods plus the included Exemplar Auth Bridge.
 
 ## Download
 
-**[Exemplar: Origins 1.1.2 — Windows installer bundle](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/downloads/Exemplar.Origins.1.1.2.Windows.zip)**
+**[Exemplar: Origins 1.2.0 — Windows installer bundle](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/downloads/Exemplar.Origins.1.2.0.Windows.zip)**
 
-[Standalone Windows installer v1.4.0 (.exe)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe) · [Modpack manifest (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.1.1.2.mrpack) · [Server setup](server/SETUP.md) · [Pinned server mod list](server/server-mods.csv)
+[Standalone installer v1.4.2](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe) · [Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.1.2.0.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
 
-1. Extract the bundle. Create a dedicated Minecraft 1.20.1 / Fabric Loader 0.19.5 profile using Java 17 in your preferred Minecraft launcher.
-2. Close Minecraft and the launcher, then open `Exemplar Origins.exe`. Begin the setup wizard using the bundled pack or download the latest release.
-3. Choose your launcher and select a compatible instance. Browse to the game folder and confirm its versions if it is missing from the list.
-4. Review your choices and select whether to enable background updates.
-5. Install the pack. Once the progress screen confirms completion, start the same Fabric profile from your launcher.
+Extract the bundle, close Minecraft and its launcher, and open Exemplar Origins.exe. Choose a dedicated game profile. Legacy Launcher users can select automatic Fabric setup. The installer verifies downloaded mods and can enable background updates.
 
-The installer also supports a local `.mrpack` file. It retrieves each pinned JAR from its official project download URL, verifies SHA-1 and SHA-512, records its managed mods, and backs up replaced files.
-
-Optional background updates use Windows Task Scheduler to check the update manifest every five minutes and wait until Minecraft is closed. The installer settings can enable or disable the task.
-
-The EXE is unsigned, and the C# installer source is included in `source/`. Third-party mod JARs are retrieved from their own hosting services.
+The EXE is unsigned. Its C# source is in source/. Third-party mods are downloaded from their pinned project URLs.
 
 ## Server
 
-Use the 130 pinned server mod versions listed in the CSV and follow the server setup instructions. Shared gameplay configuration is included in the pack. Origins 1.10.0 is retained from the tested profile, and EasyAuth runs server-side. Aternos rejected nine server mods during setup. Full-pack hosting requires a server that supports custom mod uploads. Multiplayer operation still requires testing on the actual server.
+Use Java 17, Minecraft 1.20.1 and Fabric Loader 0.19.5. Follow [Server setup](server/SETUP.md) to assemble the server files and install the included server-only Auth Bridge. The bridge has been loader-tested; multiplayer login still needs testing on your host.
 
-## Updating
+**Back up your world before upgrading.** Removing content and dimension mods can remove existing blocks, items, entities and dimensions. A fresh world is safest.
 
-Publish a new version of the `.mrpack` with a new `versionId`, matching the updated server. Verify its SHA-512 and byte size before changing `exemplar-update.json`. This update file is the permanent address used by installed clients.
+## Updates
 
-## Installer appearance
-
-Installer 1.4.0 uses an opaque sepia interface with rounded controls and a crescent-and-star emblem.
+The installer checks the [update manifest](exemplar-update.json) when background updates are enabled and Minecraft is closed. Version 1.4.2 skips older releases during background checks.
