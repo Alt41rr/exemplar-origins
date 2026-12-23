@@ -1,14 +1,14 @@
 # Exemplar: Origins
 
-Choose an origin and build a world with your friends in this Minecraft Java 1.20.1 survival modpack for Fabric. Build machines with Create, take on bounties, and revive fallen teammates. Modpack 1.1.1 adds 17 playable origins inspired by Dungeons & Dragons.
+Choose an origin and build a world with your friends in this Minecraft Java 1.20.1 survival modpack for Fabric. Build machines with Create, take on bounties, and revive fallen teammates. Modpack 1.1.2 adds Voice Chat Interaction and includes 17 playable origins inspired by Dungeons & Dragons.
 
 The Windows installer (v1.4.0) guides you through choosing a launcher and game profile, installing the pack, and turning on optional background updates.
 
 ## Download
 
-**[Exemplar: Origins 1.1.1 — Windows installer bundle](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/downloads/Exemplar.Origins.1.1.1.Windows.zip)**
+**[Exemplar: Origins 1.1.2 — Windows installer bundle](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/downloads/Exemplar.Origins.1.1.2.Windows.zip)**
 
-[Standalone Windows installer v1.4.0 (.exe)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe) · [Modpack manifest (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.1.1.1.mrpack) · [Server setup](server/SETUP.md) · [Pinned server mod list](server/server-mods.csv)
+[Standalone Windows installer v1.4.0 (.exe)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe) · [Modpack manifest (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.1.1.2.mrpack) · [Server setup](server/SETUP.md) · [Pinned server mod list](server/server-mods.csv)
 
 1. Extract the bundle. Create a dedicated Minecraft 1.20.1 / Fabric Loader 0.19.5 profile using Java 17 in your preferred Minecraft launcher.
 2. Close Minecraft and the launcher, then open `Exemplar Origins.exe`. Begin the setup wizard using the bundled pack or download the latest release.
@@ -24,7 +24,7 @@ The EXE is unsigned, and the C# installer source is included in `source/`. Third
 
 ## Server
 
-Use the 129 pinned server mod versions listed in the CSV and follow the server setup instructions. Shared gameplay configuration is included in the pack. Origins 1.10.0 is retained from the tested profile, and EasyAuth runs server-side. Aternos rejected nine server mods during setup. Full-pack hosting requires a server that supports custom mod uploads. Multiplayer operation still requires testing on the actual server.
+Use the 130 pinned server mod versions listed in the CSV and follow the server setup instructions. Shared gameplay configuration is included in the pack. Origins 1.10.0 is retained from the tested profile, and EasyAuth runs server-side. Aternos rejected nine server mods during setup. Full-pack hosting requires a server that supports custom mod uploads. Multiplayer operation still requires testing on the actual server.
 
 ## Updating
 

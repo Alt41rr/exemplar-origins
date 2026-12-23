@@ -1,14 +1,14 @@
 # Exemplar: Origins — Server setup
 
-**Pack version 1.1.1 · Minecraft 1.20.1 · Fabric Loader 0.19.5**
+**Pack version 1.1.2 · Minecraft 1.20.1 · Fabric Loader 0.19.5**
 
-The server mod list contains 129 pinned JARs. The client installer selects the 176 client-compatible JARs automatically. The full manifest contains 185 unique files across both environments.
+The server mod list contains 130 pinned JARs. The client installer selects the 177 client-compatible JARs automatically. The full manifest contains 186 unique files across both environments.
 
 This version adds Dungeons & Dragons Origins, including 17 new playable origins.
 
 ## 1. Install the server mods
 
-For a host with custom file uploads, use Minecraft 1.20.1, Fabric Loader 0.19.5 and Java 17. Upload the 129 pinned server JARs to the server mods folder and apply the pack configuration. For Aternos, use the steps below; its library rejected Carpet, Carpet Extra, Chunky, Distant Horizons, Enhanced Turtle Items, KubeJS, Mixin Conflict Helper, TooManyOrigins and Ultimate Origins Utility Mod during your upload attempt. The full pack requires a host that accepts these custom mod files.
+For a host with custom file uploads, use Minecraft 1.20.1, Fabric Loader 0.19.5 and Java 17. Upload the 130 pinned server JARs to the server mods folder and apply the pack configuration. For Aternos, use the steps below; its library rejected Carpet, Carpet Extra, Chunky, Distant Horizons, Enhanced Turtle Items, KubeJS, Mixin Conflict Helper, TooManyOrigins and Ultimate Origins Utility Mod during your upload attempt. The full pack requires a host that accepts these custom mod files.
 
 
 - In Aternos, select **Software → Fabric → 1.20.1** and select Fabric Loader 0.19.5 if offered.
@@ -39,3 +39,5 @@ The `.mrpack` contains the original pack's reviewed configuration overrides. Cop
 - Keep the Aternos installed versions and GitHub-published pack synchronized. Publish the new update manifest after the server is ready for the corresponding release.
 
 The Aternos server itself has not been accessed or configured through this chat. Its exact catalog availability and the final two-player integration test still need verification.
+
+Version 1.1.2 includes Voice Chat Interaction 1.0.5 on both client and server. Keep Simple Voice Chat 2.6.27 installed once.
