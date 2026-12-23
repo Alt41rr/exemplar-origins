@@ -1,6 +1,6 @@
 {
-  "versionId": "1.2.0",
-  "packUrl": "https://raw.githubusercontent.com/Alt41rr/exemplar-origins/0735fa3e4e83e479e30e6f3268bbbae8868745c1/packs/Exemplar.Origins.1.2.0.mrpack",
-  "sha512": "0ed6c7a62f65b1cee9867a98687054b64df8b2e3388d49d56d17c01c3dd335a655c227a2baaab5befc2049d955a2ba00782f082d3312e841706dd1a1d1331326",
-  "fileSize": 153394
+  "versionId": "1.2.1",
+  "packUrl": "https://raw.githubusercontent.com/Alt41rr/exemplar-origins/9336716dd38ae6fabd598e28567ffc9d06ed4f4d/packs/Exemplar.Origins.1.2.1.mrpack",
+  "sha512": "51f4e92d029321ade029934bed550297da9d36e154233bf25b330326463d89f5d867e474115463f8fee717a41aca356c0e0707ef518487fa59cdca430fd4b3e1",
+  "fileSize": 153718
 }
