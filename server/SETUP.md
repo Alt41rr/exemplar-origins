@@ -1,22 +1,29 @@
-# Exemplar: Origins 1.2.0 — Server setup
+# Exemplar: Origins 1.2.1 — Server setup
 
-Use Java 17, Minecraft 1.20.1 and Fabric Loader 0.19.5. The server uses 110 pack mods plus Exemplar Auth Bridge 1.0.0.
+Minecraft 1.20.1 · Fabric Loader 0.19.5 · Java 17
 
-## Assemble the server files
+This lightweight revision has 163 manifest files, 152 client-compatible mods and 113 server mods, including Exemplar Auth Bridge.
 
-Download or clone this repository. In PowerShell, run the following from the repository folder.
+## Before changing an existing server
 
-    .\server\Build-ServerUpload.ps1
+Back up the world, player data, configs and mods. A fresh world is strongly recommended. Removing Create, Better End, Better Nether, Deeper and Darker and other content mods can remove blocks, items, entities and dimensions from existing saves. Restore the backup if needed.
 
-The script downloads the pinned server mods from the URLs in the .mrpack, verifies SHA-512, copies the server configuration and adds the Auth Bridge. It creates a new server-upload-1.2.0 folder. An existing output folder is never overwritten.
+## Install
 
-## Install on your host
+1. Stop the server.
+2. Use a clean mods folder for the 113 JARs in this upload. Do not overlay them on the old mod set, which would leave removed mods installed.
+3. Apply the config folder from this upload. Keep a copy of any server-specific settings you need to restore, including the voice chat UDP port.
+4. Exemplar Auth Bridge is included in mods/. Keep EasyAuth enabled and remove the earlier Origins packet allowlist entries if you added them. Clients do not need the bridge.
+5. Start the server and check the console. Test premium and offline login, every Origins/Aspects layer and voice chat with the matching 1.2.1 client pack.
 
-1. Stop the server and back up the world, player data and configs. A fresh world is safest when upgrading from 1.1.2 because dimension and content mods were removed.
-2. Replace the old mod set with the contents of the generated mods folder. Copy the generated config folder and restore your host-specific settings as needed.
-3. Keep EasyAuth enabled. Remove any origins:choose_origin and origins:choose_random_origin entries previously added to config/EasyAuth/extended.conf. Keep the broad packet allowances disabled.
-4. Set the Simple Voice Chat UDP port assigned by your host in config/voicechat/voicechat-server.properties.
-5. Enable allow-flight in server.properties for flying Origins. Start the server and check the console.
-6. Test a premium and an offline player through login, Aspect and Origin selection, and voice chat.
+Extra Keybinds is included on the server because Aspects declares it as a dependency.
 
-The Auth Bridge is server-only. Players install the 1.2.0 client pack. The bridge loaded successfully in an isolated Fabric check. Full multiplayer testing is still required.
+## Changes
+
+Removed Create and all its installed expansions, Better End, Better Nether, BCLib, Distant Horizons, Chipped, Handcrafted, Decorative Blocks, Twigs, BitsAndChisels, Kyanite Portals, Botany Pots, Botany Trees, Estrogen, 3D Skin Layers, Figura, and LambDynamicLights. Deeper and Darker was also removed because it requires Kyanite Portals. Athena and Cynosure were removed with their dependent mods. Bookshelf remains for Enchantment Descriptions.
+
+The local Fabric loader check passed with the revised mod set and the separate Auth Bridge. A full world and multiplayer playtest remains necessary.
+
+## Sit!
+
+Sit! 1.2.4.7 and OtterLib 0.2.2.0 are included on the server. Right-click supported stairs, slabs or carpets, or use /sit. These mods are server-side only.
