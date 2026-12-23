@@ -6,7 +6,7 @@ Version 1.2.1 adds Sit! and its required dependency OtterLib as server-side mods
 
 ## Download
 
-**[Exemplar: Origins 1.2.1 — Windows installer bundle](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/downloads/Exemplar.Origins.1.2.1.Windows.zip)**
+**[Exemplar: Origins 1.2.1 — Windows installer bundle](https://github.com/Alt41rr/exemplar-origins/raw/refs/heads/main/downloads/Exemplar.Origins.1.2.2.Windows.rar)**
 
 [Standalone installer v1.4.3](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe) · [Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.1.2.1.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
 
