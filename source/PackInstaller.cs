@@ -372,6 +372,12 @@ namespace OriginsPackInstaller
             return relative.StartsWith("mods/", StringComparison.OrdinalIgnoreCase) && relative.EndsWith(".jar", StringComparison.OrdinalIgnoreCase);
         }
 
+        internal static string[] InstalledMods(string root)
+        {
+            var receipt = ReadReceipt(Path.GetFullPath(root));
+            return receipt == null ? null : receipt.Mods.Keys.ToArray();
+        }
+
         private static Receipt ReadReceipt(string root)
         {
             string path = Paths.Under(root, ReceiptName);

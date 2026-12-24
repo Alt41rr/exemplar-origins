@@ -345,6 +345,7 @@ namespace OriginsPackInstaller
 
         public static void RunBackground()
         {
+            string noticeVersion = null, noticeText = null;
             using (var mutex = new Mutex(false, "Local\\ExemplarOriginsUpdateState"))
             {
                 bool locked;
@@ -363,17 +364,30 @@ namespace OriginsPackInstaller
                         if (Version.TryParse(settings.InstalledVersion, out installedVersion) && Version.TryParse(release.versionId, out remoteVersion) && remoteVersion <= installedVersion) return;
                         var pack = GetPack(release, cancellation.Token);
                         if (pack.Requirements != settings.Requirements) throw new IOException("Update requires a different game or loader version. Create or update the launcher profile manually before installing it.");
+                        var before = Installer.InstalledMods(settings.GameFolder);
                         Installer.Run(pack, settings.GameFolder, new QuietProgress(), cancellation.Token, () => !MinecraftRunning());
                         settings.InstalledSha512 = release.sha512;
                         settings.InstalledVersion = release.versionId;
                         settings.PackPath = pack.Source;
                         Write(settings);
                         Log("Updated Exemplar: Origins to " + release.versionId);
+                        noticeVersion = release.versionId;
+                        noticeText = "The modpack was updated.";
+                        if (before != null)
+                        {
+                            var changes = ModChanges.Compare(before, Installer.InstalledMods(settings.GameFolder) ?? before);
+                            noticeText = changes.Summary();
+                            if (changes.Details() != "") Log("Mods " + changes.Details());
+                        }
                     }
                 }
                 catch (Exception failure) { Log("Update deferred: " + failure.GetBaseException().Message); }
                 finally { mutex.ReleaseMutex(); }
             }
+            // Shown after the lock is released, so it never blocks the installer.
+            if (noticeVersion == null) return;
+            try { UpdateNotice.Show(noticeVersion, noticeText, Path.Combine(StateFolder, "updates.log")); }
+            catch (Exception failure) { Log("Notification not shown: " + failure.GetBaseException().Message); }
         }
 
         private static void Log(string message)
