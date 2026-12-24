@@ -1,6 +1,6 @@
 param(
-    [string]$Pack = (Join-Path $PSScriptRoot '../packs/Exemplar.Origins.1.2.2.mrpack'),
-    [string]$Output = (Join-Path $PSScriptRoot '../server-upload-1.2.2')
+    [string]$Pack = (Join-Path $PSScriptRoot '../packs/Exemplar.Origins.1.2.3.mrpack'),
+    [string]$Output = (Join-Path $PSScriptRoot '../server-upload-1.2.3')
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -13,7 +13,7 @@ $zip = [IO.Compression.ZipFile]::OpenRead($Pack)
 try {
     $reader = [IO.StreamReader]::new($zip.GetEntry('modrinth.index.json').Open())
     try { $index = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-    if ($index.name -ne 'Exemplar: Origins' -or $index.versionId -ne '1.2.2') { throw 'Unexpected pack version.' }
+    if ($index.name -ne 'Exemplar: Origins' -or $index.versionId -ne '1.2.3') { throw 'Unexpected pack version.' }
     $mods = Join-Path $Output 'mods'
     [IO.Directory]::CreateDirectory($mods) | Out-Null
     foreach ($file in $index.files) {
