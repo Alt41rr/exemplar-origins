@@ -1,6 +1,6 @@
 param(
-    [string]$Pack = (Join-Path $PSScriptRoot '../packs/Exemplar.Origins.1.2.4.mrpack'),
-    [string]$Output = (Join-Path $PSScriptRoot '../server-upload-1.2.4')
+    [string]$Pack = (Join-Path $PSScriptRoot '../packs/Exemplar.Origins.1.2.5.mrpack'),
+    [string]$Output = (Join-Path $PSScriptRoot '../server-upload-1.2.5')
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -13,7 +13,7 @@ $zip = [IO.Compression.ZipFile]::OpenRead($Pack)
 try {
     $reader = [IO.StreamReader]::new($zip.GetEntry('modrinth.index.json').Open())
     try { $index = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-    if ($index.name -ne 'Exemplar: Origins' -or $index.versionId -ne '1.2.4') { throw 'Unexpected pack version.' }
+    if ($index.name -ne 'Exemplar: Origins' -or $index.versionId -ne '1.2.5') { throw 'Unexpected pack version.' }
     $mods = Join-Path $Output 'mods'
     [IO.Directory]::CreateDirectory($mods) | Out-Null
     foreach ($file in $index.files) {
@@ -26,12 +26,13 @@ try {
         }
     }
     Copy-Item -LiteralPath $bridge -Destination $mods
-    foreach ($prefix in @('overrides/config/', 'server-overrides/config/')) {
+    foreach ($prefix in @('overrides/config/', 'server-overrides/config/', 'overrides/kubejs/data/')) {
         foreach ($entry in $zip.Entries) {
             if (!$entry.FullName.StartsWith($prefix) -or $entry.FullName.EndsWith('/')) { continue }
             $relative = $entry.FullName.Substring($prefix.Length)
             if ($relative -match '(^|[/\\])\.\.([/\\]|$)|[:\\]') { throw 'Invalid config path.' }
-            $destination = Join-Path (Join-Path $Output 'config') $relative
+            $folder = if ($prefix -like '*kubejs*') { 'kubejs/data' } else { 'config' }
+            $destination = Join-Path (Join-Path $Output $folder) $relative
             [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination)) | Out-Null
             $source = $entry.Open()
             $target = [IO.File]::Create($destination)
