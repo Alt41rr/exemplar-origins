@@ -13,6 +13,11 @@ namespace OriginsPackInstaller
 {
     internal static class LegacyFabricSetup
     {
+        // The name players see in the launcher's version list.
+        public const string VersionName = "Exemplar Origins";
+        // The pack gets its own folder, so it never mixes with other modpacks in the launcher's game folder.
+        public static string GameFolder(string root) { return Path.Combine(root, "exemplar-origins"); }
+
         private static readonly HttpClient Client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
         private static readonly HashSet<string> Hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "meta.fabricmc.net", "maven.fabricmc.net", "repo.maven.apache.org", "libraries.minecraft.net",
@@ -120,6 +125,30 @@ namespace OriginsPackInstaller
                     throw new IOException("An incompatible Fabric version already exists. It was left unchanged.");
             }
             WriteNew(profilePath, profileBytes);
+            WriteNamedVersion(profile, root);
+        }
+
+        // The same Fabric version under a clear name. Fabric uses the last --gameDir, so this one opens the pack's own folder.
+        internal static void WriteNamedVersion(Dictionary<string, object> profile, string root)
+        {
+            object value;
+            var arguments = profile.TryGetValue("arguments", out value) ? value as Dictionary<string, object> : null;
+            if (arguments == null) throw new IOException("Fabric returned a client profile without launch arguments.");
+            var game = arguments.TryGetValue("game", out value) && value is System.Collections.IEnumerable
+                ? ((System.Collections.IEnumerable)value).Cast<object>().ToList() : new List<object>();
+            game.Add("--gameDir");
+            game.Add(GameFolder(root));
+            arguments["game"] = game;
+            profile["id"] = VersionName;
+            string path = Path.Combine(root, "versions", VersionName, VersionName + ".json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 }.Serialize(profile), new UTF8Encoding(false));
+                if (File.Exists(path)) File.Replace(temp, path, null); else File.Move(temp, path);
+            }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
         }
     }
 }

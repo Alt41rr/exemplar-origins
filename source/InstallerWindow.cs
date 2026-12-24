@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Exemplar: Origins")]
 [assembly: AssemblyProduct("Exemplar: Origins")]
 [assembly: AssemblyDescription("Exemplar: Origins modpack installer")]
-    [assembly: AssemblyVersion("1.4.3.0")]
-    [assembly: AssemblyFileVersion("1.4.3.0")]
+    [assembly: AssemblyVersion("1.4.4.0")]
+    [assembly: AssemblyFileVersion("1.4.4.0")]
 
 namespace OriginsPackInstaller
 {
@@ -55,6 +55,8 @@ namespace OriginsPackInstaller
         private LauncherChoice selectedLauncher;
         private GameProfile selectedProfile;
         private bool automaticLegacyFabric;
+        private string legacyRoot;
+        private string legacySelectError;
         private UpdateSettings preferences;
         private string feedUrl;
         private bool backgroundUpdates;
@@ -184,17 +186,18 @@ namespace OriginsPackInstaller
             if (pack == null || !pack.Manifest.dependencies.ContainsKey("fabric-loader")) return;
             if (String.IsNullOrWhiteSpace(root))
                 root = LegacyDefaultRoot();
+            legacyRoot = Path.GetFullPath(root);
             selectedProfile = new GameProfile {
-                Name = "Exemplar: Origins · automatic Fabric", Launcher = "Legacy Launcher", GameDirectory = Path.GetFullPath(root),
+                Name = LegacyFabricSetup.VersionName, Launcher = "Legacy Launcher", GameDirectory = LegacyFabricSetup.GameFolder(legacyRoot),
                 Minecraft = pack.Manifest.dependencies["minecraft"], Loader = "fabric", LoaderVersion = pack.Manifest.dependencies["fabric-loader"]
             };
             automaticLegacyFabric = true;
             confirmedProfile = false;
             Render(Page.Instance);
         }
-        private static string LegacyDefaultRoot()
+        private string LegacyDefaultRoot()
         {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
+            return LegacyLauncherSettings.GameFolder(LegacyLauncherSettings.Find(legacyLauncherPath));
         }
         private string legacyLauncherPath;
         private void BrowseLegacyLauncher()
@@ -216,7 +219,7 @@ namespace OriginsPackInstaller
                 string nearbyGame = launcherFolder == null ? null : new[] { Path.Combine(launcherFolder, ".minecraft"), Path.Combine(launcherFolder, "game"), launcherFolder }
                     .FirstOrDefault(p => Directory.Exists(Path.Combine(p, "versions")));
                 if (nearbyGame != null) dialog.SelectedPath = nearbyGame;
-                else if (selectedProfile != null && Directory.Exists(selectedProfile.GameDirectory)) dialog.SelectedPath = selectedProfile.GameDirectory;
+                else if (automaticLegacyFabric && Directory.Exists(legacyRoot)) dialog.SelectedPath = legacyRoot;
                 else if (Directory.Exists(LegacyDefaultRoot())) dialog.SelectedPath = LegacyDefaultRoot();
                 else if (!String.IsNullOrEmpty(legacyLauncherPath)) dialog.SelectedPath = Path.GetDirectoryName(legacyLauncherPath);
                 if (dialog.ShowDialog(DialogOwner) == DialogResult.OK) SetupLegacyFabric(dialog.SelectedPath);
@@ -292,12 +295,14 @@ namespace OriginsPackInstaller
         private async Task Install()
         {
             if (!ProfileReady() || operation != null) return;
+            if (automaticLegacyFabric && LegacyLauncherSettings.Running()) { notice = "Close Legacy Launcher first, so Exemplar Origins can be selected for you. Then click Install modpack again."; Render(Page.Review); return; }
             if (Updates.MinecraftRunning()) { notice = "Close Minecraft and any running Java games before installing the pack."; Render(Page.Review); return; }
             try { if (backgroundUpdates) Updates.ValidateFeed(feedUrl); }
             catch (Exception error) { notice = error.Message; Render(Page.Review); return; }
             notice = null;
             installError = null;
             installResult = null;
+            legacySelectError = null;
             operation = new CancellationTokenSource();
             allowCancel = true;
             var activePack = pack;
@@ -317,13 +322,24 @@ namespace OriginsPackInstaller
             });
             bool cancelled = false;
             bool setupFabric = automaticLegacyFabric;
+            string fabricRoot = legacyRoot;
+            string launcherSettings = setupFabric ? LegacyLauncherSettings.Find(legacyLauncherPath) : null;
+            string selectError = null;
             try { installResult = await Task.Run(() => {
                 if (setupFabric)
                 {
                     ((IProgress<InstallProgress>)reporter).Report(new InstallProgress { Done = 0, Total = activePack.Files.Count, Message = "Downloading Fabric and creating the Legacy Launcher profile…" });
-                    LegacyFabricSetup.Install(activePack, destination, token);
+                    LegacyFabricSetup.Install(activePack, fabricRoot, token);
                 }
-                return Updates.RunForegroundInstall(activePack, destination, reporter, token, activeFeed, enable);
+                var result = Updates.RunForegroundInstall(activePack, destination, reporter, token, activeFeed, enable);
+                if (setupFabric)
+                {
+                    // The pack is installed by now, so a problem here is only a note for the player.
+                    try { LegacyLauncherSettings.SelectVersion(launcherSettings, LegacyFabricSetup.VersionName); }
+                    catch (IOException error) { selectError = error.Message; }
+                    catch (UnauthorizedAccessException error) { selectError = error.Message; }
+                }
+                return result;
             }); }
             catch (OperationCanceledException) { cancelled = true; notice = "Installation cancelled safely."; }
             catch (Exception error)
@@ -338,6 +354,7 @@ namespace OriginsPackInstaller
             else if (installError != null) Render(Page.Installing);
             else
             {
+                legacySelectError = selectError;
                 try { preferences = Updates.Read(); } catch { }
                 Render(Page.Complete);
             }

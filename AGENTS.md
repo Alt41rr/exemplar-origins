@@ -23,6 +23,8 @@ Exemplar: Origins is a Minecraft 1.20.1 Fabric modpack with a Windows installer 
 - `source/Updates.cs`: reads the feed, runs background updates.
 - `source/PackInstaller.cs`: checks, downloads and installs packs, with backup and rollback.
 - `source/InstallerWindow.cs`, `source/GlassWizard.cs`: the installer window. The installer version is in `InstallerWindow.cs`.
+- `source/LegacyFabricSetup.cs`, `source/LegacyLauncherSettings.cs`: add the `Exemplar Origins` version to Legacy Launcher and select it. The pack uses its own `exemplar-origins` folder. Other launchers still need a profile made by the player.
+- `Build-Installer.ps1`: builds the EXE into `build/`. Test it, then copy it to `installer/`.
 - `New-UpdateManifest.ps1`: makes the feed by hand. Only a fallback now.
 
 The checks in `publish_pack.py` copy rules from `PackInstaller.cs` and `Updates.cs`. Change them together.
@@ -30,5 +32,4 @@ The checks in `publish_pack.py` copy rules from `PackInstaller.cs` and `Updates.
 ## Known gaps
 
 - The EXE cannot update itself. Players must download a new installer by hand.
-- There is no build script for the EXE in this repo.
 - `server/Build-ServerUpload.ps1`, `server/SETUP.md` and `server/server-mods.csv` must be updated by hand for each version.
