@@ -1,0 +1,55 @@
+name: Publish modpack
+
+# Upload a new .mrpack to packs/ on main. If every check passes, this updates
+# exemplar-update.json, which is the file every player's installer reads.
+on:
+  push:
+    branches: [main]
+    paths: ['packs/*.mrpack']
+  workflow_dispatch:
+    inputs:
+      pack:
+        description: 'Pack file, for example packs/Exemplar.Origins.1.2.3.mrpack'
+        required: true
+      approve:
+        description: 'I read the "Needs your OK" list and want to publish anyway'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-modpack
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Check the pack and update the feed
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          PACK: ${{ inputs.pack }}
+          APPROVE: ${{ inputs.approve }}
+        run: python3 .github/scripts/publish_pack.py
+      - name: Make it live
+        run: |
+          if git diff --quiet -- exemplar-update.json; then
+            echo "The feed did not change."
+            exit 0
+          fi
+          version=$(python3 -c "import json; print(json.load(open('exemplar-update.json'))['versionId'])")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add exemplar-update.json
+          git commit -m "Activate Exemplar Origins $version update feed"
+          git pull --rebase origin main
+          git push origin HEAD:main
