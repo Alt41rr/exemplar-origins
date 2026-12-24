@@ -1,8 +1,8 @@
-# Exemplar: Origins 1.2.5 — Server setup
+# Exemplar: Origins 1.2.6 — Server setup
 
 Minecraft 1.20.1 · Fabric Loader 0.19.5 · Java 17
 
-This lightweight revision has 169 manifest files, 156 client-compatible mods and 114 server mods, including Exemplar Auth Bridge.
+This lightweight revision has 168 manifest files, 155 client-compatible mods and 114 server mods, including Exemplar Auth Bridge.
 
 ## Before changing an existing server
 
@@ -14,7 +14,7 @@ Back up the world, player data, configs and mods. A fresh world is strongly reco
 2. Use a clean mods folder for the 114 JARs in this upload. Do not overlay them on the old mod set, which would leave removed mods installed.
 3. Apply the config folder from this upload. Keep a copy of any server-specific settings you need to restore, including the voice chat UDP port.
 4. Exemplar Auth Bridge is included in mods/. Keep EasyAuth enabled and remove the earlier Origins packet allowlist entries if you added them. Clients do not need the bridge.
-5. Start the server and check the console. Test premium and offline login, every Origins/Aspects layer and voice chat with the matching 1.2.5 client pack.
+5. Start the server and check the console. Test premium and offline login, every Origins/Aspects layer and voice chat with the matching 1.2.6 client pack.
 
 Extra Keybinds is included on the server because Aspects declares it as a dependency.
 
