@@ -1,8 +1,8 @@
-# Exemplar: Origins 1.2.6 — Server setup
+# Exemplar: Origins 1.2.7 — Server setup
 
 Minecraft 1.20.1 · Fabric Loader 0.19.5 · Java 17
 
-This lightweight revision has 168 manifest files, 155 client-compatible mods and 114 server mods, including Exemplar Auth Bridge.
+This lightweight revision has 170 manifest files, 160 client-compatible mods and 119 server mods, including Exemplar Auth Bridge.
 
 ## Before changing an existing server
 
@@ -11,10 +11,10 @@ Back up the world, player data, configs and mods. A fresh world is strongly reco
 ## Install
 
 1. Stop the server.
-2. Use a clean mods folder for the 114 JARs in this upload. Do not overlay them on the old mod set, which would leave removed mods installed.
+2. Use a clean mods folder for the 119 JARs in this upload. Do not overlay them on the old mod set, which would leave removed mods installed.
 3. Apply the config folder from this upload. Keep a copy of any server-specific settings you need to restore, including the voice chat UDP port.
 4. Exemplar Auth Bridge is included in mods/. Keep EasyAuth enabled and remove the earlier Origins packet allowlist entries if you added them. Clients do not need the bridge.
-5. Start the server and check the console. Test premium and offline login, every Origins/Aspects layer and voice chat with the matching 1.2.6 client pack.
+5. Start the server and check the console. Test premium and offline login, every Origins/Aspects layer and voice chat with the matching 1.2.7 client pack.
 
 Extra Keybinds is included on the server because Aspects declares it as a dependency.
 
@@ -23,6 +23,10 @@ Extra Keybinds is included on the server because Aspects declares it as a depend
 Version 1.2.5 buffs the Elytrian launch. A running server needs this too: put `Elytrian-Buff.zip` in `world/datapacks`, or copy `kubejs/data` from a new server build, then restart.
 
 Version 1.2.4 added Umbrellas and PneumonoCore. Add both JARs to the server.
+
+Version 1.2.7 adds Aquamirae, Fragmentum, Race Levels, Frontier Border and Pack Check to the server. Pack Check reads `config/exemplar_pack_check.json` and stops players who are missing mods. Players need pack 1.2.7 to join. Set `"enabled": false` in that file to turn the check off.
+
+Frontier Border commands (operators): `/frontier map 15000 15000` sets the land sizes, `/frontier reset days 7` makes the Frontier new every 7 days at a restart, `/frontier reset off` stops it. Anything built in the Frontier is deleted by a reset.
 
 Version 1.2.3 changed only client mods, so the server mods stay the same.
 

@@ -1,6 +1,6 @@
 param(
-    [string]$Pack = (Join-Path $PSScriptRoot '../packs/Exemplar.Origins.1.2.6.mrpack'),
-    [string]$Output = (Join-Path $PSScriptRoot '../server-upload-1.2.6')
+    [string]$Pack = (Join-Path $PSScriptRoot '../packs/Exemplar.Origins.1.2.7.mrpack'),
+    [string]$Output = (Join-Path $PSScriptRoot '../server-upload-1.2.7')
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -13,7 +13,7 @@ $zip = [IO.Compression.ZipFile]::OpenRead($Pack)
 try {
     $reader = [IO.StreamReader]::new($zip.GetEntry('modrinth.index.json').Open())
     try { $index = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-    if ($index.name -ne 'Exemplar: Origins' -or $index.versionId -ne '1.2.6') { throw 'Unexpected pack version.' }
+    if ($index.name -ne 'Exemplar: Origins' -or $index.versionId -ne '1.2.7') { throw 'Unexpected pack version.' }
     $mods = Join-Path $Output 'mods'
     [IO.Directory]::CreateDirectory($mods) | Out-Null
     foreach ($file in $index.files) {
@@ -26,6 +26,11 @@ try {
         }
     }
     Copy-Item -LiteralPath $bridge -Destination $mods
+    # Our own mods are inside the pack.
+    foreach ($entry in $zip.Entries) {
+        if ($entry.FullName -notmatch '^overrides/mods/[^/\\]+\.jar$') { continue }
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $mods $entry.Name))
+    }
     foreach ($prefix in @('overrides/config/', 'server-overrides/config/', 'overrides/kubejs/data/')) {
         foreach ($entry in $zip.Entries) {
             if (!$entry.FullName.StartsWith($prefix) -or $entry.FullName.EndsWith('/')) { continue }
@@ -40,4 +45,5 @@ try {
         }
     }
 } finally { $zip.Dispose() }
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'exemplar_pack_check.json') -Destination (Join-Path $Output 'config')
 Write-Output "Server files are ready in $Output"

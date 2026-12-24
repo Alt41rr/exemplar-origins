@@ -1,0 +1,422 @@
+{
+  "enabled": true,
+  "link": "https://github.com/Alt41rr/exemplar-origins",
+  "required": {
+    "alloy_forgery": {
+      "name": "Alloy Forgery",
+      "version": null
+    },
+    "almanac": {
+      "name": "Almanac",
+      "version": null
+    },
+    "amendments": {
+      "name": "Amendments",
+      "version": null
+    },
+    "anim_origins_nx95": {
+      "name": "Animal Origins 2.3.0",
+      "version": null
+    },
+    "animal_origins": {
+      "name": "Animal Origins 1.0.5",
+      "version": null
+    },
+    "apocalypse_origins": {
+      "name": "Apocalypse Origins",
+      "version": null
+    },
+    "appleskin": {
+      "name": "AppleSkin",
+      "version": null
+    },
+    "aquamirae": {
+      "name": "Aquamirae",
+      "version": null
+    },
+    "architectury": {
+      "name": "Architectury",
+      "version": null
+    },
+    "aspects": {
+      "name": "Aspects",
+      "version": null
+    },
+    "backpacked": {
+      "name": "Backpacked",
+      "version": null
+    },
+    "balm": {
+      "name": "Balm",
+      "version": null
+    },
+    "bookshelf": {
+      "name": "Bookshelf",
+      "version": null
+    },
+    "botarium": {
+      "name": "Botarium",
+      "version": null
+    },
+    "bountiful": {
+      "name": "Bountiful",
+      "version": null
+    },
+    "cardinal-components": {
+      "name": "Cardinal Components API",
+      "version": null
+    },
+    "carpet": {
+      "name": "Carpet Mod",
+      "version": null
+    },
+    "charm": {
+      "name": "Charm Forked",
+      "version": null
+    },
+    "cicada": {
+      "name": "CICADA",
+      "version": null
+    },
+    "cloth-config": {
+      "name": "Cloth Config v11",
+      "version": null
+    },
+    "clumps": {
+      "name": "Clumps",
+      "version": null
+    },
+    "collective": {
+      "name": "Collective",
+      "version": null
+    },
+    "commonnetworking": {
+      "name": "Common Network",
+      "version": null
+    },
+    "corgilib": {
+      "name": "CorgiLib",
+      "version": null
+    },
+    "cosmetic-armor": {
+      "name": "Cosmetic Armor",
+      "version": null
+    },
+    "craterlib": {
+      "name": "CraterLib",
+      "version": null
+    },
+    "croptopia": {
+      "name": "Croptopia",
+      "version": null
+    },
+    "debugify": {
+      "name": "Debugify",
+      "version": null
+    },
+    "easyanvils": {
+      "name": "Easy Anvils",
+      "version": null
+    },
+    "easymagic": {
+      "name": "Easy Magic",
+      "version": null
+    },
+    "enchantmentsplus": {
+      "name": "Enchantments Plus",
+      "version": null
+    },
+    "eti": {
+      "name": "Enhanced Turtle Items",
+      "version": null
+    },
+    "epherolib": {
+      "name": "EpheroLib",
+      "version": null
+    },
+    "exemplar_pack_check": {
+      "name": "Exemplar Pack Check",
+      "version": "0.1.0"
+    },
+    "exposure": {
+      "name": "Exposure",
+      "version": null
+    },
+    "extended_drawers": {
+      "name": "Extended Drawers",
+      "version": null
+    },
+    "extraorigins": {
+      "name": "Extra Origins",
+      "version": null
+    },
+    "fabric-api": {
+      "name": "Fabric API",
+      "version": null
+    },
+    "fabric-language-kotlin": {
+      "name": "Fabric Language Kotlin",
+      "version": null
+    },
+    "fancymenu": {
+      "name": "FancyMenu",
+      "version": null
+    },
+    "ferritecore": {
+      "name": "FerriteCore",
+      "version": null
+    },
+    "forgeconfigapiport": {
+      "name": "Forge Config API Port",
+      "version": null
+    },
+    "forgottengraves": {
+      "name": "Forgotten Graves",
+      "version": null
+    },
+    "fragmentum": {
+      "name": "Fragmentum",
+      "version": null
+    },
+    "framework": {
+      "name": "Framework",
+      "version": null
+    },
+    "friendsandfoes": {
+      "name": "Friends&Foes",
+      "version": null
+    },
+    "frontier_border": {
+      "name": "Frontier Border",
+      "version": "0.2.0"
+    },
+    "geckolib": {
+      "name": "GeckoLib 4",
+      "version": null
+    },
+    "hardcorerevival": {
+      "name": "Hardcore Revival",
+      "version": null
+    },
+    "icarae_origin": {
+      "name": "Icarae Origin",
+      "version": null
+    },
+    "icarus": {
+      "name": "Icarus",
+      "version": null
+    },
+    "immersive_melodies": {
+      "name": "Immersive Melodies",
+      "version": null
+    },
+    "immersive_paintings": {
+      "name": "Immersive Paintings",
+      "version": null
+    },
+    "jade": {
+      "name": "Jade",
+      "version": null
+    },
+    "journeymap": {
+      "name": "Journeymap",
+      "version": null
+    },
+    "kambrik": {
+      "name": "Kambrik",
+      "version": null
+    },
+    "konkrete": {
+      "name": "Konkrete",
+      "version": null
+    },
+    "kubejs": {
+      "name": "KubeJS",
+      "version": null
+    },
+    "letmedespawn": {
+      "name": "LetMeDespawn",
+      "version": null
+    },
+    "libra": {
+      "name": "Libra",
+      "version": null
+    },
+    "lithium": {
+      "name": "Lithium",
+      "version": null
+    },
+    "lootr": {
+      "name": "Lootr",
+      "version": null
+    },
+    "matowos_invisible_armor": {
+      "name": "Matowo's Invisible Armor",
+      "version": null
+    },
+    "melody": {
+      "name": "Melody",
+      "version": null
+    },
+    "memoryleakfix": {
+      "name": "Memory Leak Fix",
+      "version": null
+    },
+    "midnightlib": {
+      "name": "MidnightLib",
+      "version": null
+    },
+    "mixin-conflict-helper": {
+      "name": "Mixin Conflict Helper",
+      "version": null
+    },
+    "mixintrace": {
+      "name": "MixinTrace",
+      "version": null
+    },
+    "dummmmmmy": {
+      "name": "MmmMmmMmmMmm",
+      "version": null
+    },
+    "moborigins": {
+      "name": "Mob Origins",
+      "version": null
+    },
+    "moonlight": {
+      "name": "Moonlight",
+      "version": null
+    },
+    "mythicmetals": {
+      "name": "Mythic Metals",
+      "version": null
+    },
+    "mythicmetals_decorations": {
+      "name": "Mythic Metals Decorations",
+      "version": null
+    },
+    "mythicupgrades": {
+      "name": "Mythic Upgrades",
+      "version": null
+    },
+    "naturalist": {
+      "name": "Naturalist",
+      "version": null
+    },
+    "naturescompass": {
+      "name": "Nature's Compass",
+      "version": null
+    },
+    "numismatic-overhaul": {
+      "name": "Numismatic Overhaul",
+      "version": null
+    },
+    "origins": {
+      "name": "Origins",
+      "version": null
+    },
+    "origins-classes": {
+      "name": "Origins: Classes",
+      "version": null
+    },
+    "owo": {
+      "name": "oωo",
+      "version": null
+    },
+    "packetfixer": {
+      "name": "Packet Fixer",
+      "version": null
+    },
+    "pehkui": {
+      "name": "Pehkui",
+      "version": null
+    },
+    "pickupnotifier": {
+      "name": "Pick Up Notifier",
+      "version": null
+    },
+    "polymorph": {
+      "name": "Polymorph",
+      "version": null
+    },
+    "puzzleslib": {
+      "name": "Puzzles Lib",
+      "version": null
+    },
+    "race_levels": {
+      "name": "Race Levels",
+      "version": "0.2.0"
+    },
+    "resourcefullib": {
+      "name": "Resourceful Lib",
+      "version": null
+    },
+    "resourcefulconfig": {
+      "name": "Resourcefulconfig",
+      "version": null
+    },
+    "rhino": {
+      "name": "Rhino",
+      "version": null
+    },
+    "roughlyenoughitems": {
+      "name": "Roughly Enough Items",
+      "version": null
+    },
+    "voicechat": {
+      "name": "Simple Voice Chat",
+      "version": null
+    },
+    "simplemod": {
+      "name": "DnD Monster Origins",
+      "version": null
+    },
+    "sound_physics_remastered": {
+      "name": "Sound Physics Remastered",
+      "version": null
+    },
+    "supplementaries": {
+      "name": "Supplementaries",
+      "version": null
+    },
+    "terralith": {
+      "name": "Terralith",
+      "version": null
+    },
+    "extrakeybinds": {
+      "name": "ThatRobins Extra Origins Keybinds",
+      "version": null
+    },
+    "toomanyorigins": {
+      "name": "TooManyOrigins",
+      "version": null
+    },
+    "tradingpost": {
+      "name": "Trading Post",
+      "version": null
+    },
+    "trinkets": {
+      "name": "Trinkets",
+      "version": null
+    },
+    "uo-utils": {
+      "name": "Ultimate Origins' Utility Mod",
+      "version": null
+    },
+    "veinmining": {
+      "name": "Vein Mining",
+      "version": null
+    },
+    "vcinteraction": {
+      "name": "Voice Chat Interaction",
+      "version": null
+    },
+    "worldedit": {
+      "name": "WorldEdit",
+      "version": null
+    },
+    "yet_another_config_lib_v3": {
+      "name": "YetAnotherConfigLib",
+      "version": null
+    }
+  }
+}
