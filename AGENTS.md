@@ -22,12 +22,15 @@ Exemplar: Origins is a Minecraft 1.20.1 Fabric modpack with a Windows installer 
 
 - `source/Updates.cs`: reads the feed, runs background updates.
 - `source/PackInstaller.cs`: checks, downloads and installs packs, with backup and rollback.
+- `source/LiteMode.cs`: the Lite version. It holds the list of files Lite skips, the lighter video settings and the 4 GB memory limit. Only skip client-only files, or Lite players cannot join the server.
 - `source/InstallerWindow.cs`, `source/GlassWizard.cs`: the installer window. The installer version is in `InstallerWindow.cs`.
 - `source/LegacyFabricSetup.cs`, `source/LegacyLauncherSettings.cs`: add the `Exemplar Origins` version to Legacy Launcher and select it. The pack uses its own `exemplar-origins` folder. Other launchers still need a profile made by the player.
 - `Build-Installer.ps1`: builds the EXE into `build/`. Test it, then copy it to `installer/`.
 - `New-UpdateManifest.ps1`: makes the feed by hand. Only a fallback now.
 
 The checks in `publish_pack.py` copy rules from `PackInstaller.cs` and `Updates.cs`. Change them together.
+
+The skip list matches the start of file names. If a pack update renames one of those mods, update the list and build a new EXE. The background updater remembers Full or Lite in its `settings.json`.
 
 ## Known gaps
 

@@ -21,6 +21,7 @@ namespace OriginsPackInstaller
         public string InstalledVersion { get; set; }
         public string Requirements { get; set; }
         public bool Enabled { get; set; }
+        public bool Lite { get; set; }
     }
 
     internal sealed class UpdateRelease
@@ -196,7 +197,7 @@ namespace OriginsPackInstaller
         {
             if (enabled) ValidateFeed(feed);
             var settings = new UpdateSettings { PackPath = pack.Source, GameFolder = folder, FeedUrl = feed,
-                Enabled = enabled, InstalledSha512 = Downloads.Sha512(pack.Source), InstalledVersion = pack.Manifest.versionId, Requirements = pack.Requirements };
+                Enabled = enabled, Lite = pack.Lite, InstalledSha512 = Downloads.Sha512(pack.Source), InstalledVersion = pack.Manifest.versionId, Requirements = pack.Requirements };
             SaveSettings(settings);
         }
 
@@ -364,6 +365,7 @@ namespace OriginsPackInstaller
                         if (Version.TryParse(settings.InstalledVersion, out installedVersion) && Version.TryParse(release.versionId, out remoteVersion) && remoteVersion <= installedVersion) return;
                         var pack = GetPack(release, cancellation.Token);
                         if (pack.Requirements != settings.Requirements) throw new IOException("Update requires a different game or loader version. Create or update the launcher profile manually before installing it.");
+                        if (settings.Lite) pack = pack.ForLite();
                         var before = Installer.InstalledMods(settings.GameFolder);
                         Installer.Run(pack, settings.GameFolder, new QuietProgress(), cancellation.Token, () => !MinecraftRunning());
                         settings.InstalledSha512 = release.sha512;

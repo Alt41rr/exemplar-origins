@@ -132,6 +132,9 @@ namespace OriginsPackInstaller
             }
             if (page == Page.Review)
             {
+                string pc = pcMemoryGb > 0 ? " This PC has " + pcMemoryGb + " GB." : "";
+                Pick((lite ? "" : "✓ ") + "Full version", "Everything in the pack. Best with 16 GB of memory or more." + pc, !lite, delegate { lite = false; Render(page); });
+                Pick((lite ? "✓ " : "") + "Lite version", "For PCs with 8 GB of memory. The same game and server, without Distant Horizons, shaders and extra effects." + pc, lite, delegate { lite = true; Render(page); });
                 PanelText("Modpack",PackSummary()); PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
                 if (automaticLegacyFabric) PanelText("Fabric setup", "The installer will download Fabric, add a version named Exemplar Origins to Legacy Launcher and select it. Keep the launcher closed.");
                 Toggle("Keep this profile updated in the background",backgroundUpdates,x => backgroundUpdates=x);
@@ -142,7 +145,7 @@ namespace OriginsPackInstaller
                 PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
                 progressStatus = LabelText(installError == null ? "Preparing files…" : "Installation stopped","CardTitle");
                 progressDetails = LabelText(installError ?? "", "BodyText");
-                progressBar = new ProgressBar { Maximum=Math.Max(1,pack.Files.Count), Height=8, Margin=new Thickness(0,10,0,12) };
+                progressBar = new ProgressBar { Maximum=Math.Max(1,(lite ? pack.ForLite() : pack).Files.Count), Height=8, Margin=new Thickness(0,10,0,12) };
                 host.Children.Add(progressStatus);host.Children.Add(progressBar);host.Children.Add(progressDetails);
             }
             if(page == Page.Complete)
@@ -150,6 +153,8 @@ namespace OriginsPackInstaller
                 PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
                 if (automaticLegacyFabric) PanelText("Next step", legacySelectError == null ? "Open Legacy Launcher. Exemplar Origins is already selected, so just start the game."
                     : "Open Legacy Launcher and choose Exemplar Origins from the version list. It could not be selected for you: " + legacySelectError);
+                if (lite) PanelText("Lite version", (liteError == null ? "Video settings are set for speed. You can change them in the game. " : "The video settings could not be changed: " + liteError + " ") +
+                    (automaticLegacyFabric && legacySelectError == null ? "Minecraft uses up to 4 GB of memory." : "Set Minecraft's memory to 4 GB (4096 MB) in your launcher."));
                 PanelText("Background updates",installResult.PreferenceError ?? (backgroundUpdates ? "Enabled" : "Disabled"));
                 if(installResult.Backup != null) PanelText("Backup saved", installResult.Backup);
                 Commands(Command("Open game folder",delegate { OpenExternal(selectedProfile.GameDirectory); }));

@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Exemplar: Origins")]
 [assembly: AssemblyProduct("Exemplar: Origins")]
 [assembly: AssemblyDescription("Exemplar: Origins modpack installer")]
-    [assembly: AssemblyVersion("1.4.4.0")]
-    [assembly: AssemblyFileVersion("1.4.4.0")]
+    [assembly: AssemblyVersion("1.5.0.0")]
+    [assembly: AssemblyFileVersion("1.5.0.0")]
 
 namespace OriginsPackInstaller
 {
@@ -60,6 +60,9 @@ namespace OriginsPackInstaller
         private UpdateSettings preferences;
         private string feedUrl;
         private bool backgroundUpdates;
+        private bool lite;
+        private string liteError;
+        private readonly int pcMemoryGb = LiteMode.PcMemoryGb();
         private bool confirmedProfile;
         private bool initialized;
         private CancellationTokenSource operation;
@@ -77,6 +80,7 @@ namespace OriginsPackInstaller
                 notice = "Saved settings could not be read. " + error.GetBaseException().Message;
             }
             feedUrl = preferences.FeedUrl ?? "";
+            lite = String.IsNullOrWhiteSpace(preferences.GameFolder) ? LiteMode.Suggested(pcMemoryGb) : preferences.Lite;
             backgroundUpdates = preferences.Enabled || (String.IsNullOrWhiteSpace(preferences.GameFolder) && !String.IsNullOrWhiteSpace(feedUrl));
         }
         private void FindLocalPack()
@@ -303,10 +307,13 @@ namespace OriginsPackInstaller
             installError = null;
             installResult = null;
             legacySelectError = null;
+            liteError = null;
             operation = new CancellationTokenSource();
             allowCancel = true;
-            var activePack = pack;
+            var activePack = lite ? pack.ForLite() : pack;
             var destination = selectedProfile.GameDirectory;
+            bool newLite = lite && !(preferences.Lite && SamePath(preferences.GameFolder, destination));
+            bool wasLite = preferences.Lite;
             var token = operation.Token;
             string activeFeed = feedUrl;
             bool enable = backgroundUpdates;
@@ -324,7 +331,7 @@ namespace OriginsPackInstaller
             bool setupFabric = automaticLegacyFabric;
             string fabricRoot = legacyRoot;
             string launcherSettings = setupFabric ? LegacyLauncherSettings.Find(legacyLauncherPath) : null;
-            string selectError = null;
+            string selectError = null, optionsError = null;
             try { installResult = await Task.Run(() => {
                 if (setupFabric)
                 {
@@ -332,10 +339,16 @@ namespace OriginsPackInstaller
                     LegacyFabricSetup.Install(activePack, fabricRoot, token);
                 }
                 var result = Updates.RunForegroundInstall(activePack, destination, reporter, token, activeFeed, enable);
+                if (newLite)
+                {
+                    try { LiteMode.ApplyOptions(destination); }
+                    catch (IOException error) { optionsError = error.Message; }
+                    catch (UnauthorizedAccessException error) { optionsError = error.Message; }
+                }
                 if (setupFabric)
                 {
                     // The pack is installed by now, so a problem here is only a note for the player.
-                    try { LegacyLauncherSettings.SelectVersion(launcherSettings, LegacyFabricSetup.VersionName); }
+                    try { LegacyLauncherSettings.SelectVersion(launcherSettings, LegacyFabricSetup.VersionName, activePack.Lite, wasLite); }
                     catch (IOException error) { selectError = error.Message; }
                     catch (UnauthorizedAccessException error) { selectError = error.Message; }
                 }
@@ -355,6 +368,7 @@ namespace OriginsPackInstaller
             else
             {
                 legacySelectError = selectError;
+                liteError = optionsError;
                 try { preferences = Updates.Read(); } catch { }
                 Render(Page.Complete);
             }

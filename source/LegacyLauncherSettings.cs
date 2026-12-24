@@ -49,12 +49,14 @@ namespace OriginsPackInstaller
             return found;
         }
 
-        public static void SelectVersion(string settingsFile, string version)
+        public static void SelectVersion(string settingsFile, string version, bool lite, bool wasLite)
         {
             if (settingsFile == null) throw new IOException("Legacy Launcher's settings were not found.");
             if (Running()) throw new IOException("Legacy Launcher is open.");
             string text = File.ReadAllText(settingsFile, Latin1);
             string changed = Set(text, "login.version", version);
+            string memory = Get(text, "minecraft.xmx"), wanted = LiteMode.Memory(memory, lite, wasLite);
+            if (wanted != memory) changed = Set(changed, "minecraft.xmx", wanted);
             if (changed == text) return;
             string temp = settingsFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try

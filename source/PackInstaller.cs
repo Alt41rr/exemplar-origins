@@ -46,6 +46,12 @@ namespace OriginsPackInstaller
         public string Source;
         public Manifest Manifest;
         public List<PackFile> Files;
+        public bool Lite;
+
+        public Pack ForLite()
+        {
+            return new Pack { Source = Source, Manifest = Manifest, Lite = true, Files = Files.Where(file => !LiteMode.Skips(file.Path)).ToList() };
+        }
 
         public string Requirements
         {
