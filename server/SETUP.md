@@ -20,6 +20,8 @@ Extra Keybinds is included on the server because Aspects declares it as a depend
 
 ## Changes
 
+Server update, December 25: replace `race-levels-0.2.0.jar` in the server's `mods` with [race-levels-0.2.1.jar](race-levels-0.2.1.jar) from this folder. It gives 2x race XP (`xp_rate` in `config/race_levels.properties`, or `/racelevel rate 2`) and lets Aarakocra fly in any armor. If the server has no `config/race_levels.properties` yet, the mod starts at 3x, so set the rate to 2. Players keep 0.2.0 from the pack, and `config/exemplar_pack_check.json` stays the same.
+
 Version 1.2.5 buffs the Elytrian launch. A running server needs this too: put `Elytrian-Buff.zip` in `world/datapacks`, or copy `kubejs/data` from a new server build, then restart.
 
 Version 1.2.4 added Umbrellas and PneumonoCore. Add both JARs to the server.

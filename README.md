@@ -2,6 +2,8 @@
 
 A lightweight, Origins-focused Minecraft Java 1.20.1 survival pack for Fabric Loader 0.19.5. Explore 17 Dungeons & Dragons-inspired origins, choose an Aspect, and play with voice chat.
 
+**[Full list of changes](CHANGES.md)**
+
 Version 1.2.8 removed Punchy and Punchy Moves. Version 1.2.7 added race levels (press U in the game), Settle Land and the Frontier, Aquamirae, and a check that every player has the right mods. Version 1.2.6 removed LyricsPlus. Version 1.2.5 buffed the Elytrian launch (12 second cooldown, about 40 blocks high). Version 1.2.4 added Umbrellas and its library PneumonoCore. Version 1.2.3 added Distant Horizons, Punchy, Punchy Moves and LyricsPlus, plus an optional shader and resource pack, and removed Enhanced Block Entities. Version 1.2.2 removed Visual Workbench. Version 1.2.1 added Sit! and its required dependency OtterLib as server-side mods. Version 1.2.0 removed Create and its expansions, Better End, Better Nether, Distant Horizons, several decoration mods, and other optional content. The client pack contains 158 mods. The server uses 113 pack mods plus the included Exemplar Auth Bridge.
 
 ## Download
