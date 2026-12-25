@@ -1,4 +1,4 @@
-# Exemplar: Origins 1.2.8 — Server setup
+# Exemplar: Origins 1.2.9 — Server setup
 
 Minecraft 1.20.1 · Fabric Loader 0.19.5 · Java 17
 
@@ -14,13 +14,15 @@ Back up the world, player data, configs and mods. A fresh world is strongly reco
 2. Use a clean mods folder for the 119 JARs in this upload. Do not overlay them on the old mod set, which would leave removed mods installed.
 3. Apply the config folder from this upload. Keep a copy of any server-specific settings you need to restore, including the voice chat UDP port.
 4. Exemplar Auth Bridge is included in mods/. Keep EasyAuth enabled and remove the earlier Origins packet allowlist entries if you added them. Clients do not need the bridge.
-5. Start the server and check the console. Test premium and offline login, every Origins/Aspects layer and voice chat with the matching 1.2.8 client pack.
+5. Start the server and check the console. Test premium and offline login, every Origins/Aspects layer and voice chat with the matching 1.2.9 client pack.
 
 Extra Keybinds is included on the server because Aspects declares it as a dependency.
 
 ## Changes
 
 Server update, December 25: replace `race-levels-0.2.0.jar` in the server's `mods` with [race-levels-0.2.1.jar](race-levels-0.2.1.jar) from this folder. It gives 2x race XP (`xp_rate` in `config/race_levels.properties`, or `/racelevel rate 2`) and lets Aarakocra fly in any armor. If the server has no `config/race_levels.properties` yet, the mod starts at 3x, so set the rate to 2. Players keep 0.2.0 from the pack, and `config/exemplar_pack_check.json` stays the same.
+
+Next server update: replace `race-levels-0.2.1.jar` in the server's `mods` with [race-levels-0.2.2.jar](race-levels-0.2.2.jar), then restart. Keep only one race-levels file in `mods`. It shares race XP by damage, makes Captain Cornelia a race XP boss, lets players sleep for energy every 30 minutes, and fixes "Invalid player data" when joining. Players keep 0.2.0 from the pack.
 
 Version 1.2.5 buffs the Elytrian launch. A running server needs this too: put `Elytrian-Buff.zip` in `world/datapacks`, or copy `kubejs/data` from a new server build, then restart.
 

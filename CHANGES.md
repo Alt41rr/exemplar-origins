@@ -1,6 +1,17 @@
 # Exemplar: Origins, full list of changes
 
-Everything added, changed and removed, up to December 25, 2026. Players need pack **1.2.7 or newer** to join. The newest pack is **1.2.8**.
+Everything added, changed and removed, up to December 25, 2026. Players need pack **1.2.7 or newer** to join. The newest pack is **1.2.9**.
+
+## Next server update (race mod 0.2.2)
+
+These start after the server owner installs the new race mod and restarts the server. Players do not need to download anything for them.
+
+| Change | What it means |
+|---|---|
+| Shared race XP | Everyone who hurt a mob gets their part of the XP, by damage. A player must still land the last hit. |
+| Captain Cornelia | 2,000 race XP the first time, then 300 once a day, shared by damage. |
+| Sleeping | Gives race energy every 30 minutes, not every hour. |
+| "Invalid player data" fixed | Some race and class mixes, like Minotaur with Nitwit, could not join. |
 
 ## Newest server update (December 25)
 
@@ -35,6 +46,7 @@ These run on the server, so players do not need to download anything for them.
 
 | What | Pack |
 |---|---|
+| Inventory Profiles Next (with libIPN) | 1.2.9 |
 | Punchy and Punchy Moves | 1.2.8 |
 | LyricsPlus | 1.2.6 |
 | Enhanced Block Entities | 1.2.3 |
