@@ -2,13 +2,13 @@
 
 A lightweight, Origins-focused Minecraft Java 1.20.1 survival pack for Fabric Loader 0.19.5. Explore 17 Dungeons & Dragons-inspired origins, choose an Aspect, and play with voice chat.
 
-Version 1.2.7 adds race levels (press U in the game), Settle Land and the Frontier, Aquamirae, and a check that every player has the right mods. Version 1.2.6 removed LyricsPlus. Version 1.2.5 buffed the Elytrian launch (12 second cooldown, about 40 blocks high). Version 1.2.4 added Umbrellas and its library PneumonoCore. Version 1.2.3 added Distant Horizons, Punchy, Punchy Moves and LyricsPlus, plus an optional shader and resource pack, and removed Enhanced Block Entities. Version 1.2.2 removed Visual Workbench. Version 1.2.1 added Sit! and its required dependency OtterLib as server-side mods. Version 1.2.0 removed Create and its expansions, Better End, Better Nether, Distant Horizons, several decoration mods, and other optional content. The client pack contains 155 mods. The server uses 113 pack mods plus the included Exemplar Auth Bridge.
+Version 1.2.8 removed Punchy and Punchy Moves. Version 1.2.7 added race levels (press U in the game), Settle Land and the Frontier, Aquamirae, and a check that every player has the right mods. Version 1.2.6 removed LyricsPlus. Version 1.2.5 buffed the Elytrian launch (12 second cooldown, about 40 blocks high). Version 1.2.4 added Umbrellas and its library PneumonoCore. Version 1.2.3 added Distant Horizons, Punchy, Punchy Moves and LyricsPlus, plus an optional shader and resource pack, and removed Enhanced Block Entities. Version 1.2.2 removed Visual Workbench. Version 1.2.1 added Sit! and its required dependency OtterLib as server-side mods. Version 1.2.0 removed Create and its expansions, Better End, Better Nether, Distant Horizons, several decoration mods, and other optional content. The client pack contains 158 mods. The server uses 113 pack mods plus the included Exemplar Auth Bridge.
 
 ## Download
 
 **[Download the Windows installer v1.5.0](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe)**
 
-[Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.1.2.7.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
+[Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.1.2.8.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
 
 Close Minecraft and its launcher, then open the installer. It downloads the latest modpack for you. With Legacy Launcher, it adds a version named Exemplar Origins and selects it. With other launchers, first make a profile with Minecraft 1.20.1 and Fabric 0.19.5. Keep background updates ticked to get new versions automatically.
 

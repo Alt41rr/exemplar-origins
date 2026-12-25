@@ -1,5 +1,5 @@
 param(
-    [string]$Pack = (Join-Path $PSScriptRoot '../packs/Exemplar.Origins.1.2.7.mrpack'),
+    [string]$Pack = (Join-Path $PSScriptRoot '../packs/Exemplar.Origins.1.2.8.mrpack'),
     [string]$Output = (Join-Path $PSScriptRoot '../server-upload-1.2.7')
 )
 $ErrorActionPreference = 'Stop'
