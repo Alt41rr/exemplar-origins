@@ -1,6 +1,6 @@
 # Exemplar: Origins, full list of changes
 
-Everything added, changed and removed, up to December 25, 2026. Players need pack **1.2.7 or newer** to join. The newest pack is **1.2.9**.
+Everything added, changed and removed, up to December 25, 2026. Players need pack **1.2.10 or newer** to join.
 
 ## Next server update (race mod 0.2.2)
 
@@ -31,6 +31,7 @@ These run on the server, so players do not need to download anything for them.
 | Race levels | 12 levels for 68 races. Press U to see your level and powers. | 1.2.7 |
 | Settle Land and the Frontier | Settle Land is the middle, 15,000 x 15,000 blocks. The Frontier is the next 15,000 blocks on every side. | 1.2.7 |
 | Aquamirae (with Fragmentum) | Ice seas, ships, ocean bosses and gear. | 1.2.7 |
+| Arcane Archive 0.1.0 | Storage made of connected blocks: an Archive Core, shelves and a crafting desk, with search. | 1.2.10 |
 | Pack Check | Tells players which mods they are missing when they join. | 1.2.7 |
 | Lite version | In the installer, for PCs with 8 GB of memory. | Installer 1.5.0 |
 | Umbrellas (with PneumonoCore) | Umbrellas. Not on the server yet. | 1.2.4 |
