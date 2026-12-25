@@ -11,7 +11,7 @@ These run on the server, so players do not need to download anything for them.
 | The old world is back | Bases, builds and chests are back. Players keep the items and race levels they have now. |
 | 2x race XP | Every kill gives double XP. Operators can change it with `/racelevel rate 2`. |
 | Aarakocra | Can fly in any armor. |
-| The Frontier's land no longer resets | Old bases out there are safe. |
+| The Frontier resets every 7 days | Its land is deleted and made new at a server restart. Its size stays the same. Bases there must move to Settle Land, which never resets. |
 
 ## Added
 
