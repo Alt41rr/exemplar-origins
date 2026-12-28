@@ -319,7 +319,6 @@ namespace OriginsPackInstaller
                 try
                 {
                     var previous = ReadReceipt(root);
-                    CheckExtras(pack, root, previous);
                     Directory.CreateDirectory(stage);
                     int done = 0;
                     Action<string> completed = message => progress.Report(new InstallProgress {
@@ -353,7 +352,6 @@ namespace OriginsPackInstaller
                         completed("Verified " + file.Path);
                     });
                     cancellation.ThrowIfCancellationRequested();
-                    CheckExtras(pack, root, previous);
                     if (safeToCommit != null && !safeToCommit()) throw new IOException("Minecraft is running. The update will be retried after it closes.");
                     var receipt = new Receipt { Version = pack.Manifest.versionId, Mods = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) };
                     foreach (var file in pack.Files.Where(item => IsMod(item.Path)))
@@ -399,24 +397,17 @@ namespace OriginsPackInstaller
             return receipt;
         }
 
-        private static void CheckExtras(Pack pack, string root, Receipt previous)
+        // Mod files in the profile that are not part of the pack, such as mods from an older version or another modpack.
+        // Mods that a launcher switched off end in ".jar.disabled".
+        internal static List<string> OldMods(Pack pack, string selectedFolder)
         {
-            var modDir = Paths.Under(root, "mods");
-            if (!Directory.Exists(modDir)) return;
-            var expected = new HashSet<string>(pack.Files.Where(file => file.Path.StartsWith("mods/", StringComparison.OrdinalIgnoreCase))
-                .Select(file => Paths.Under(root, file.Path)), StringComparer.OrdinalIgnoreCase);
-            if (previous != null)
-            {
-                foreach (var old in previous.Mods)
-                {
-                    string oldFile = Paths.Under(root, old.Key);
-                    if (!expected.Contains(oldFile) && File.Exists(oldFile) && Downloads.Sha512(oldFile) == old.Value)
-                        expected.Add(oldFile);
-                }
-            }
-            var extras = Directory.GetFiles(modDir, "*.jar").Where(file => !expected.Contains(file)).Select(Path.GetFileName).Take(5).ToArray();
-            if (extras.Length > 0)
-                throw new IOException("This profile contains other mod JARs. Choose a fresh game folder. Found: " + String.Join(", ", extras));
+            string root = Path.GetFullPath(selectedFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string modDir = Paths.Under(root, "mods");
+            if (!Directory.Exists(modDir)) return new List<string>();
+            var expected = new HashSet<string>(pack.Files.Select(item => item.Path), StringComparer.OrdinalIgnoreCase);
+            return Directory.GetFiles(modDir).Select(file => "mods/" + Path.GetFileName(file))
+                .Where(file => IsMod(file) || file.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase))
+                .Where(file => !expected.Contains(file)).OrderBy(file => file, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         private static void Commit(Pack pack, string root, string stage, string backup, Receipt previous)
@@ -425,20 +416,19 @@ namespace OriginsPackInstaller
             try
             {
                 var expected = new HashSet<string>(pack.Files.Select(item => item.Path), StringComparer.OrdinalIgnoreCase);
-                if (previous != null)
+                var obsolete = new HashSet<string>(OldMods(pack, root), StringComparer.OrdinalIgnoreCase);
+                if (previous != null) obsolete.UnionWith(previous.Mods.Keys.Where(old => !expected.Contains(old)));
+                // Old mods are moved to the backup folder, so a player can take one back.
+                foreach (var old in obsolete)
                 {
-                    foreach (var old in previous.Mods)
-                    {
-                        var current = Paths.Under(root, old.Key);
-                        if (expected.Contains(old.Key) || !File.Exists(current)) continue;
-                        if (Downloads.Sha512(current) != old.Value) throw new IOException("An obsolete mod was changed outside Exemplar: " + old.Key);
-                        var saved = Paths.Under(backup, old.Key);
-                        Directory.CreateDirectory(Path.GetDirectoryName(saved));
-                        var change = new Change { Destination = current };
-                        changes.Add(change);
-                        File.Move(current, saved);
-                        change.Original = saved;
-                    }
+                    var current = Paths.Under(root, old);
+                    if (!File.Exists(current)) continue;
+                    var saved = Paths.Under(backup, old);
+                    Directory.CreateDirectory(Path.GetDirectoryName(saved));
+                    var change = new Change { Destination = current };
+                    changes.Add(change);
+                    File.Move(current, saved);
+                    change.Original = saved;
                 }
                 foreach (var file in pack.Files) CommitFile(file.Path, root, stage, backup, changes);
                 CommitFile(ReceiptName, root, stage, backup, changes);

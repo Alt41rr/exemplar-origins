@@ -230,7 +230,7 @@ namespace OriginsPackInstaller
                 {
                     var settings = Read();
                     if (enabled && (String.IsNullOrWhiteSpace(settings.GameFolder) || !Directory.Exists(settings.GameFolder)))
-                        throw new IOException("Install Exemplar: Origins into your dedicated profile before enabling background updates.");
+                        throw new IOException("Install Exemplar: Origins into a profile before enabling background updates.");
                     if (enabled) ValidateFeed(feed);
                     settings.FeedUrl = feed;
                     settings.Enabled = enabled;
@@ -367,6 +367,7 @@ namespace OriginsPackInstaller
                         if (pack.Requirements != settings.Requirements) throw new IOException("Update requires a different game or loader version. Create or update the launcher profile manually before installing it.");
                         if (settings.Lite) pack = pack.ForLite();
                         var before = Installer.InstalledMods(settings.GameFolder);
+                        if (before != null) before = before.Union(Installer.OldMods(pack, settings.GameFolder).Where(file => file.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase).ToArray();
                         Installer.Run(pack, settings.GameFolder, new QuietProgress(), cancellation.Token, () => !MinecraftRunning());
                         settings.InstalledSha512 = release.sha512;
                         settings.InstalledVersion = release.versionId;

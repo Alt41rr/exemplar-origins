@@ -77,6 +77,20 @@ namespace OriginsPackInstaller
             if (selected) button.BorderBrush = Brushes.Wheat;
             host.Children.Add(button);
         }
+        private void OldModsPanel()
+        {
+            try
+            {
+                var old = Installer.OldMods(lite ? pack.ForLite() : pack, selectedProfile.GameDirectory);
+                if (old.Count == 0) return;
+                string names = String.Join(", ", old.Take(5).Select(file => file.Substring(5))) + (old.Count > 5 ? " and " + (old.Count - 5) + " more" : "");
+                PanelText("Old mods to remove: " + old.Count, "This profile has mods that are not in the new pack. They will be moved to a backup folder in the profile: " + names +
+                    "." + (selectedProfile.SharedDirectory ? "\nThis game folder is shared with other profiles, so they lose these mods too." : "") +
+                    "\nWorlds, screenshots and the server list stay.");
+            }
+            catch (IOException error) { PanelText("Old mods", "The mods folder could not be checked: " + error.Message); }
+            catch (UnauthorizedAccessException error) { PanelText("Old mods", "The mods folder could not be checked: " + error.Message); }
+        }
         private void Toggle(string title, bool initial, Action<bool> changed)
         {
             var check = new CheckBox { Content = title, IsChecked = initial };
@@ -87,7 +101,7 @@ namespace OriginsPackInstaller
         {
             bool moved = page != value; page = value; host.Children.Clear();
             string[] titles = { "Install Exemplar: Origins", "Choose your launcher", "Select your game profile", "Review your installation", "Installing Exemplar", "Ready to play" };
-            string[] subtitles = { "Prepare a dedicated profile for your next session.", "Select the launcher you use for Minecraft.", "Choose a profile with the required game and loader versions.", "Check the destination and update preferences.", "Files are verified before installation.", "Reopen your launcher and select the profile below." };
+            string[] subtitles = { "Use a new profile or one you already have.", "Select the launcher you use for Minecraft.", "Choose a profile with the required game and loader versions.", "Check the destination and update preferences.", "Files are verified before installation.", "Reopen your launcher and select the profile below." };
             Get<TextBlock>("PageTitle").Text = titles[(int)page]; Get<TextBlock>("PageSubtitle").Text = subtitles[(int)page];
             Get<TextBlock>("StepText").Text = page == Page.Welcome ? "SETUP" : page == Page.Complete ? "COMPLETE" : "STEP " + (int)page + " OF 4";
             var steps = new[] {"StepOne","StepTwo","StepThree","StepFour"};
@@ -136,6 +150,7 @@ namespace OriginsPackInstaller
                 Pick((lite ? "" : "✓ ") + "Full version", "Everything in the pack. Best with 16 GB of memory or more." + pc, !lite, delegate { lite = false; Render(page); });
                 Pick((lite ? "✓ " : "") + "Lite version", "For PCs with 8 GB of memory. The same game and server, without Distant Horizons, shaders and extra effects." + pc, lite, delegate { lite = true; Render(page); });
                 PanelText("Modpack",PackSummary()); PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
+                OldModsPanel();
                 if (automaticLegacyFabric) PanelText("Fabric setup", "The installer will download Fabric, add a version named Exemplar Origins to Legacy Launcher and select it. Keep the launcher closed.");
                 Toggle("Keep this profile updated in the background",backgroundUpdates,x => backgroundUpdates=x);
                 Commands(Command("Change update source",EditSource));
@@ -156,7 +171,7 @@ namespace OriginsPackInstaller
                 if (lite) PanelText("Lite version", (liteError == null ? "Video settings are set for speed. You can change them in the game. " : "The video settings could not be changed: " + liteError + " ") +
                     (automaticLegacyFabric && legacySelectError == null ? "Minecraft uses up to 4 GB of memory." : "Set Minecraft's memory to 4 GB (4096 MB) in your launcher."));
                 PanelText("Background updates",installResult.PreferenceError ?? (backgroundUpdates ? "Enabled" : "Disabled"));
-                if(installResult.Backup != null) PanelText("Backup saved", installResult.Backup);
+                if(installResult.Backup != null) PanelText("Backup saved", "Your old mods and replaced files are here. You can delete this folder when the game works:\n" + installResult.Backup);
                 Commands(Command("Open game folder",delegate { OpenExternal(selectedProfile.GameDirectory); }));
             }
             if(!String.IsNullOrWhiteSpace(notice)) PanelText("Setup information",notice);
