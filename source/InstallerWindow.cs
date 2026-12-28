@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Exemplar: Origins")]
 [assembly: AssemblyProduct("Exemplar: Origins")]
 [assembly: AssemblyDescription("Exemplar: Origins modpack installer")]
-    [assembly: AssemblyVersion("1.7.0.0")]
-    [assembly: AssemblyFileVersion("1.7.0.0")]
+    [assembly: AssemblyVersion("1.8.0.0")]
+    [assembly: AssemblyFileVersion("1.8.0.0")]
 
 namespace OriginsPackInstaller
 {
@@ -64,6 +64,7 @@ namespace OriginsPackInstaller
         private string liteError;
         private readonly int pcMemoryGb = LiteMode.PcMemoryGb();
         private bool confirmedProfile;
+        private Page homePage = Page.Welcome; // the screen with the Install button that was used
         private bool initialized;
         private CancellationTokenSource operation;
         private bool allowCancel;
@@ -83,10 +84,26 @@ namespace OriginsPackInstaller
             lite = String.IsNullOrWhiteSpace(preferences.GameFolder) ? LiteMode.Suggested(pcMemoryGb) : preferences.Lite;
             backgroundUpdates = preferences.Enabled || (String.IsNullOrWhiteSpace(preferences.GameFolder) && !String.IsNullOrWhiteSpace(feedUrl));
         }
+        // An installer built with -Pack has the pack inside, so players need only one file.
+        private static string PackInside()
+        {
+            using (var input = Assembly.GetExecutingAssembly().GetManifestResourceStream("PackInside"))
+            {
+                if (input == null) return null;
+                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExemplarOriginsInstaller", "packs");
+                Directory.CreateDirectory(folder);
+                string file = Path.Combine(folder, "inside-" + Assembly.GetExecutingAssembly().ManifestModule.ModuleVersionId.ToString("N") + ".mrpack");
+                if (File.Exists(file) && new FileInfo(file).Length == input.Length) return file;
+                using (var output = File.Create(file)) input.CopyTo(output);
+                return file;
+            }
+        }
         private void FindLocalPack()
         {
             // The pack of the last installation is not used here: it can be an old version, and the 1.20.1 pack would be installed again.
             var candidates = new List<string>();
+            try { var inside = PackInside(); if (inside != null) candidates.Add(inside); }
+            catch (IOException error) { notice = error.Message; } catch (UnauthorizedAccessException error) { notice = error.Message; }
             try { candidates.AddRange(Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, "*.mrpack")); }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             foreach (var candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
@@ -118,6 +135,7 @@ namespace OriginsPackInstaller
                     pack = chosen;
                     confirmedProfile = false;
                     notice = null;
+                    QuickPick();
                 }
                 catch (Exception error) { notice = error.GetBaseException().Message; }
                 Render(Page.Welcome);
@@ -145,7 +163,8 @@ namespace OriginsPackInstaller
             catch (Exception error) { notice = "Could not download the modpack. " + error.GetBaseException().Message; }
             finally { operation.Dispose(); operation = null; allowCancel = false; }
             if (closeWhenFinished) { View.Close(); return; }
-            if (success && advanceAfter) EnterLaunchers(); else Render(Page.Welcome);
+            if (success) QuickPick();
+            if (success && advanceAfter && !ProfileReady()) EnterLaunchers(); else Render(Page.Welcome);
         }
         private void Discover()
         {
@@ -169,6 +188,28 @@ namespace OriginsPackInstaller
             }
             Render(Page.Launcher);
         }
+        // Finds the right game folder, so most players only press Install.
+        private void QuickPick()
+        {
+            if (pack == null || ProfileReady()) return;
+            try
+            {
+                if (!initialized) Discover();
+                string detail;
+                var ready = launchers.SelectMany(choice => choice.Profiles.Select(profile => new { choice, profile }))
+                    .Where(item => !item.profile.SharedDirectory && item.profile.Compatibility(pack, out detail) == ProfileCompatibility.Match).ToList();
+                var best = ready.FirstOrDefault(item => SamePath(item.profile.GameDirectory, preferences.GameFolder)) ??
+                    ready.FirstOrDefault(item => Installer.DeletesOldMods(item.profile.GameDirectory)) ??
+                    ready.FirstOrDefault(item => (item.profile.Name ?? "").IndexOf("exemplar", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (best != null) { selectedLauncher = best.choice; selectedProfile = best.profile; automaticLegacyFabric = false; return; }
+                if (LegacySetup.Supports(pack) && LegacyLauncherSettings.Find(legacyLauncherPath) != null)
+                {
+                    selectedLauncher = launchers.First(choice => choice.Key == "legacy");
+                    PrepareLegacy(null);
+                }
+            }
+            catch (Exception) { selectedLauncher = null; selectedProfile = null; automaticLegacyFabric = false; } // The player can still choose by hand.
+        }
         private static bool SameProfile(GameProfile a, GameProfile b)
         {
             return a != null && b != null && SamePath(a.GameDirectory, b.GameDirectory) && a.VersionDescription == b.VersionDescription;
@@ -188,6 +229,11 @@ namespace OriginsPackInstaller
         private void SetupLegacyFabric(string root = null)
         {
             if (pack == null || !LegacySetup.Supports(pack)) return;
+            PrepareLegacy(root);
+            Render(Page.Instance);
+        }
+        private void PrepareLegacy(string root)
+        {
             if (String.IsNullOrWhiteSpace(root))
                 root = LegacyDefaultRoot();
             legacyRoot = Path.GetFullPath(root);
@@ -197,7 +243,6 @@ namespace OriginsPackInstaller
             };
             automaticLegacyFabric = true;
             confirmedProfile = false;
-            Render(Page.Instance);
         }
         private string LegacyDefaultRoot()
         {
@@ -299,10 +344,11 @@ namespace OriginsPackInstaller
         private async Task Install()
         {
             if (!ProfileReady() || operation != null) return;
-            if (automaticLegacyFabric && LegacyLauncherSettings.Running()) { notice = "Close Legacy Launcher first, so Exemplar Origins can be selected for you. Then click Install modpack again."; Render(Page.Review); return; }
-            if (Updates.MinecraftRunning()) { notice = "Close Minecraft and any running Java games before installing the pack."; Render(Page.Review); return; }
+            if (page == Page.Welcome || page == Page.Review) homePage = page;
+            if (automaticLegacyFabric && LegacyLauncherSettings.Running()) { notice = "Close Legacy Launcher first, so Exemplar Origins can be selected for you. Then press Install again."; Render(homePage); return; }
+            if (Updates.MinecraftRunning()) { notice = "Close Minecraft and any running Java games before installing the pack."; Render(homePage); return; }
             try { if (backgroundUpdates) Updates.ValidateFeed(feedUrl); }
-            catch (Exception error) { notice = error.Message; Render(Page.Review); return; }
+            catch (Exception error) { notice = error.Message; Render(homePage); return; }
             notice = null;
             installError = null;
             installResult = null;
@@ -363,7 +409,7 @@ namespace OriginsPackInstaller
             }
             finally { operation.Dispose(); operation = null; allowCancel = false; }
             if (closeWhenFinished) { View.Close(); return; }
-            if (cancelled) Render(Page.Review);
+            if (cancelled) Render(homePage);
             else if (installError != null) Render(Page.Installing);
             else
             {
@@ -378,7 +424,7 @@ namespace OriginsPackInstaller
             if (operation != null) { RequestCancel(); return; }
             switch (page)
             {
-                case Page.Welcome: if (pack == null) await DownloadPack(true); else EnterLaunchers(); break;
+                case Page.Welcome: if (pack == null) await DownloadPack(true); else if (ProfileReady()) await Install(); else EnterLaunchers(); break;
                 case Page.Launcher:
                     if (selectedLauncher != null && selectedLauncher.Key == "legacy" && LegacySetup.Supports(pack) && selectedProfile == null) SetupLegacyFabric();
                     else if (selectedLauncher != null) Render(Page.Instance);
@@ -394,7 +440,7 @@ namespace OriginsPackInstaller
             if (page == Page.Launcher) Render(Page.Welcome);
             else if (page == Page.Instance) Render(Page.Launcher);
             else if (page == Page.Review) Render(Page.Instance);
-            else if (page == Page.Installing) Render(Page.Review);
+            else if (page == Page.Installing) Render(homePage);
         }
         private void RequestCancel()
         {

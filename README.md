@@ -10,11 +10,13 @@ Older versions, for Minecraft 1.20.1: Version 1.2.10 added Arcane Archive. Versi
 
 ## Download
 
-**[Download the Windows installer v1.7.0](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe)**
+**[Download the Windows installer v1.8.0](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe)**
 
 [Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.2.0.1.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
 
-Close Minecraft and its launcher, then open the installer. It downloads the latest modpack for you. With Legacy Launcher, it sets up NeoForge, adds a version named Exemplar Origins 1.21.1 and selects it. With other launchers, first make a new profile with Minecraft 1.21.1 and NeoForge 21.1.265 or newer (21.1.269 is best). Then choose that profile in the installer. Do not only import the modpack file: nine mods are finished by the installer and would be missing. Keep background updates ticked to get new versions automatically.
+Close Minecraft and your launcher, open the installer, and press **Install**. It finds your launcher by itself. With Legacy Launcher it also sets up NeoForge and selects Exemplar Origins 1.21.1 for you. With other launchers, first make a new profile named Exemplar with Minecraft 1.21.1 and NeoForge 21.1.265 or newer (21.1.269 is best). Do not only import the modpack file: nine mods are finished by the installer and would be missing.
+
+**Old mods:** the installer puts in the mods the server needs and takes out every other mod. In a folder it has installed to before, old mods are deleted. The first time in a folder, or in a shared .minecraft folder, they are moved to a backup folder. Worlds, screenshots and settings stay.
 
 **Coming from 1.20.1:** the old installer and its background updates cannot do this update, so download the new installer once. With Legacy Launcher, your old game stays in its own folder, and your settings and server list are copied. With other launchers, do not choose your old 1.20.1 profile.
 
@@ -32,6 +34,6 @@ The server needs Minecraft 1.21.1 and NeoForge 21.1.269. See [Server setup](serv
 
 ## Updates
 
-The installer checks the [update manifest](exemplar-update-1.21.1.json) when background updates are enabled and Minecraft is closed. Version 1.4.2 skips older releases during background checks. Version 1.4.4 shows a Windows notification with the mods that changed. Version 1.5.0 adds the Lite version. Version 1.6.0 can install into a profile that already has mods. Version 1.7.0 sets up NeoForge and reads its own update manifest. Installers before 1.7.0 keep reading the [old one](exemplar-update.json), which stays on 1.2.10 for Minecraft 1.20.1. The installer does not update itself, so download it again to get a new one.
+The installer checks the [update manifest](exemplar-update-1.21.1.json) when background updates are enabled and Minecraft is closed. Version 1.4.2 skips older releases during background checks. Version 1.4.4 shows a Windows notification with the mods that changed. Version 1.5.0 adds the Lite version. Version 1.6.0 can install into a profile that already has mods. Version 1.7.0 sets up NeoForge and reads its own update manifest. Version 1.8.0 has one screen with one Install button and deletes old mods. Installers before 1.7.0 keep reading the [old one](exemplar-update.json), which stays on 1.2.10 for Minecraft 1.20.1. The installer does not update itself, so download it again to get a new one.
 
 To publish a modpack, upload one `.mrpack` with a higher version to `packs/`, then check the Actions tab. See [AGENTS.md](AGENTS.md).

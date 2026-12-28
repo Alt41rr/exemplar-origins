@@ -45,7 +45,7 @@ namespace OriginsPackInstaller
             {
                 if (operation != null) { e.Cancel = true; closeWhenFinished = true; RequestCancel(); }
             };
-            LoadPreferences(); FindLocalPack(); Render(Page.Welcome);
+            LoadPreferences(); FindLocalPack(); QuickPick(); Render(Page.Welcome);
         }
         private TextBlock LabelText(string text, string style)
         { return new TextBlock { Text = text, Style = (Style)View.FindResource(style) }; }
@@ -84,7 +84,7 @@ namespace OriginsPackInstaller
                 var old = Installer.OldMods(lite ? pack.ForLite() : pack, selectedProfile.GameDirectory);
                 if (old.Count == 0) return;
                 string names = String.Join(", ", old.Take(5).Select(file => file.Substring(5))) + (old.Count > 5 ? " and " + (old.Count - 5) + " more" : "");
-                PanelText("Old mods to remove: " + old.Count, "This profile has mods that are not in the new pack. They will be moved to a backup folder in the profile: " + names +
+                PanelText("Old mods to remove: " + old.Count, "This profile has mods that are not in the new pack. They will be " + (Installer.DeletesOldMods(selectedProfile.GameDirectory) ? "deleted: " : "moved to a backup folder in the profile: ") + names +
                     "." + (selectedProfile.SharedDirectory ? "\nThis game folder is shared with other profiles, so they lose these mods too." : "") +
                     "\nWorlds, screenshots and the server list stay.");
             }
@@ -101,17 +101,28 @@ namespace OriginsPackInstaller
         {
             bool moved = page != value; page = value; host.Children.Clear();
             string[] titles = { "Install Exemplar: Origins", "Choose your launcher", "Select your game profile", "Review your installation", "Installing Exemplar", "Ready to play" };
-            string[] subtitles = { "Use a new profile or one you already have.", "Select the launcher you use for Minecraft.", "Choose a profile with the required game and loader versions.", "Check the destination and update preferences.", "Files are verified before installation.", "Reopen your launcher and select the profile below." };
+            string[] subtitles = { "Close Minecraft and your launcher, then press Install.", "Select the launcher you use for Minecraft.", "Choose a profile with the required game and loader versions.", "Check the destination and update preferences.", "Files are verified before installation.", "Reopen your launcher and select the profile below." };
             Get<TextBlock>("PageTitle").Text = titles[(int)page]; Get<TextBlock>("PageSubtitle").Text = subtitles[(int)page];
-            Get<TextBlock>("StepText").Text = page == Page.Welcome ? "SETUP" : page == Page.Complete ? "COMPLETE" : "STEP " + (int)page + " OF 4";
+            Get<TextBlock>("StepText").Text = page == Page.Welcome ? "" : page == Page.Complete ? "COMPLETE" : "STEP " + (int)page + " OF 4";
             var steps = new[] {"StepOne","StepTwo","StepThree","StepFour"};
+            ((FrameworkElement)((FrameworkElement)Get<TextBlock>("StepOne").Parent).Parent).Visibility = page == Page.Welcome ? Visibility.Hidden : Visibility.Visible;
             for (int i=0;i<4;i++) Get<TextBlock>(steps[i]).Opacity = i+1 == (int)page ? 1 : .65;
             if (page == Page.Welcome)
             {
-                PanelText("Modpack", pack == null ? "Download the latest release or choose a local .mrpack file." : PackSummary());
-                PanelText("Before you begin", "Close your launcher and Minecraft before installing. Legacy Launcher can be set up automatically.");
-                Commands(Command("Choose pack file", BrowsePack), Command("Download latest", async delegate { await DownloadPack(false); }));
-                if (!String.IsNullOrEmpty(preferences.GameFolder)) Commands(Command("Manage updates", ManageUpdates),Command("Update log",ShowLog));
+                bool ready = ProfileReady();
+                if (ready)
+                {
+                    PanelText("Installs into: " + selectedLauncher.Name, selectedProfile.Name + "\n" + selectedProfile.GameDirectory);
+                    OldModsPanel();
+                }
+                else PanelText(pack == null ? "Press Download" : "One question first", pack == null ? "The newest pack is downloaded and checked for you." : "Your launcher was not found by itself. Press Continue and choose it.");
+                string memory = pcMemoryGb > 0 ? " This PC has " + pcMemoryGb + " GB." : "";
+                Pick((lite ? "" : "✓ ") + "Full version", "Best with 16 GB of memory or more." + memory, !lite, delegate { lite = false; Render(page); });
+                Pick((lite ? "✓ " : "") + "Lite version", "For PCs with 8 GB of memory, or if the game is slow.", lite, delegate { lite = true; Render(page); });
+                var more = new[] { ready ? Command("Use another launcher", EnterLaunchers) : null, Command("Choose pack file", BrowsePack),
+                    pack == null ? null : Command("Download newest pack", async delegate { await DownloadPack(false); }),
+                    String.IsNullOrEmpty(preferences.GameFolder) ? null : Command("Updates", ManageUpdates) };
+                Commands(more.Where(button => button != null).ToArray());
             }
             if (page == Page.Launcher) foreach(var entry in launchers)
             {
@@ -171,7 +182,7 @@ namespace OriginsPackInstaller
                 if (lite) PanelText("Lite version", (liteError == null ? "Video settings are set for speed. You can change them in the game. " : "The video settings could not be changed: " + liteError + " ") +
                     (automaticLegacyFabric && legacySelectError == null ? "Minecraft uses up to 4 GB of memory." : "Set Minecraft's memory to 4 GB (4096 MB) in your launcher."));
                 PanelText("Background updates",installResult.PreferenceError ?? (backgroundUpdates ? "Enabled" : "Disabled"));
-                if(installResult.Backup != null) PanelText("Backup saved", "Your old mods and replaced files are here. You can delete this folder when the game works:\n" + installResult.Backup);
+                if(installResult.Backup != null) PanelText("Backup saved", "Replaced files are here. You can delete this folder when the game works:\n" + installResult.Backup);
                 Commands(Command("Open game folder",delegate { OpenExternal(selectedProfile.GameDirectory); }));
             }
             if(!String.IsNullOrWhiteSpace(notice)) PanelText("Setup information",notice);
@@ -188,7 +199,7 @@ namespace OriginsPackInstaller
         {
             backButton.Visibility = page == Page.Welcome || page == Page.Complete ? Visibility.Collapsed : Visibility.Visible;
             backButton.IsEnabled = operation == null;
-            string[] actions = {pack == null ? "Download & start" : "Start setup","Continue","Continue","Install modpack","Retry","Finish"};
+            string[] actions = {pack == null ? "Download" : ProfileReady() ? "Install" : "Continue","Continue","Continue","Install modpack","Retry","Finish"};
             nextButton.Content = operation == null ? actions[(int)page] : allowCancel ? "Cancel" : "Please wait…";
             nextButton.IsEnabled = operation != null ? allowCancel : page == Page.Launcher ? selectedLauncher != null : page == Page.Instance || page == Page.Review ? ProfileReady() : true;
             Get<TextBlock>("FooterStatus").Text = pack == null ? "Exemplar: Origins" : "Exemplar: Origins  /  " + pack.Manifest.versionId;

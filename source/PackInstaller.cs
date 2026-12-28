@@ -365,6 +365,8 @@ namespace OriginsPackInstaller
                     if (safeToCommit != null && !safeToCommit()) throw new IOException("Minecraft is running. The update will be retried after it closes.");
                     progress.Report(new InstallProgress { Done = done, Total = pack.Files.Count, Message = "Installing files. Please wait…" });
                     Commit(pack, root, stage, backup, previous);
+                    // Only Exemplar's own folder: this installer made it, so mods that are not in the pack are deleted. Elsewhere they stay in the backup.
+                    if (OwnFolder(root, previous)) DeleteOldMods(backup);
                     return Directory.Exists(backup) ? backup : null;
                 }
                 finally
@@ -373,6 +375,28 @@ namespace OriginsPackInstaller
                     finally { mutex.ReleaseMutex(); }
                 }
             }
+        }
+
+        private static bool OwnFolder(string root, Receipt previous)
+        {
+            return previous != null && !Directory.Exists(Path.Combine(root, "versions"));
+        }
+
+        internal static bool DeletesOldMods(string folder)
+        {
+            try { string root = Path.GetFullPath(folder); return OwnFolder(root, ReadReceipt(root)); }
+            catch (Exception) { return false; } // An unreadable record: nothing is deleted.
+        }
+
+        private static void DeleteOldMods(string backup)
+        {
+            try
+            {
+                string mods = Path.Combine(backup, "mods");
+                if (Directory.Exists(mods)) Directory.Delete(mods, true);
+                if (Directory.Exists(backup) && !Directory.EnumerateFileSystemEntries(backup).Any()) Directory.Delete(backup);
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { } // The game works without this; the folder just stays.
         }
 
         private static bool IsMod(string relative)
