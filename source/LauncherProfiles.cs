@@ -35,7 +35,7 @@ namespace OriginsPackInstaller
             { detail = "Requires Minecraft " + minecraft; return ProfileCompatibility.Mismatch; }
             if (!String.IsNullOrWhiteSpace(Loader) && !String.Equals(Loader, requiredLoader, StringComparison.OrdinalIgnoreCase))
             { detail = "Requires " + requiredLoader + " rather than " + Loader; return ProfileCompatibility.Mismatch; }
-            if (!String.IsNullOrWhiteSpace(LoaderVersion) && !String.IsNullOrEmpty(requiredVersion) && LoaderVersion != requiredVersion)
+            if (!String.IsNullOrWhiteSpace(LoaderVersion) && !String.IsNullOrEmpty(requiredVersion) && LoaderVersion != requiredVersion && !(requiredLoader == "neoforge" && NeoForgeIsCloseEnough(LoaderVersion, requiredVersion)))
             { detail = "Requires " + requiredLoader + " loader " + requiredVersion; return ProfileCompatibility.Mismatch; }
             if (requiredLoader == "neoforge" && String.IsNullOrWhiteSpace(Minecraft) && HasFabricPack(GameDirectory))
             { detail = "This folder has the old Fabric game. Choose a new, empty folder"; return ProfileCompatibility.Mismatch; }
@@ -43,6 +43,15 @@ namespace OriginsPackInstaller
             { detail = "Verify the profile's game and loader versions"; return ProfileCompatibility.Unverified; }
             detail = SharedDirectory ? "Matching versions · shared game folder" : "Matching versions";
             return ProfileCompatibility.Match;
+        }
+
+        // Launchers can be a few days behind: the Modrinth App had 21.1.268 when the pack said 21.1.269.
+        // No mod in the pack needs more than 21.1.265, so that and everything newer for the same Minecraft is fine.
+        internal static bool NeoForgeIsCloseEnough(string have, string required)
+        {
+            Version mine, wanted;
+            return Version.TryParse(have, out mine) && Version.TryParse(required, out wanted) &&
+                mine.Major == wanted.Major && mine.Minor == wanted.Minor && mine.Build >= Math.Min(265, wanted.Build);
         }
 
         // The 1.20.1 packs have a file that starts with "fabric-api-". Pack 2.0.0 does not (it uses forgified-fabric-api).
