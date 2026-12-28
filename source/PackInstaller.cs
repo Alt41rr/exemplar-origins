@@ -39,6 +39,8 @@ namespace OriginsPackInstaller
         public string Sha512;
         public string[] Downloads;
         public string ArchiveEntry;
+        public string Patch;           // our changes, a file in the pack
+        public PackFile[] Sources;     // the official mods the changes are applied to
     }
 
     internal sealed class Pack
@@ -62,7 +64,7 @@ namespace OriginsPackInstaller
         }
 
         public int DownloadCount { get { return Files.Count(file => file.ArchiveEntry == null); } }
-        public long DownloadSize { get { return Files.Where(file => file.ArchiveEntry == null).Sum(file => file.Size); } }
+        public long DownloadSize { get { return Files.Where(file => file.ArchiveEntry == null).Sum(file => file.Sources == null ? file.Size : file.Sources.Sum(source => source.Size)); } }
 
         public static Pack Load(string path)
         {
@@ -98,6 +100,7 @@ namespace OriginsPackInstaller
                 }
                 AddOverrides(archive, files, "overrides/");
                 AddOverrides(archive, files, "client-overrides/");
+                ModPatches.Add(archive, files);
             }
             var result = new Pack { Source = Path.GetFullPath(path), Manifest = manifest,
                 Files = files.Values.OrderBy(file => file.Path, StringComparer.OrdinalIgnoreCase).ToList() };
@@ -337,7 +340,7 @@ namespace OriginsPackInstaller
                             completed("Prepared " + file.Path);
                         }
                     }
-                    Parallel.ForEach(pack.Files.Where(item => item.ArchiveEntry == null), new ParallelOptions {
+                    Parallel.ForEach(pack.Files.Where(item => item.ArchiveEntry == null && item.Patch == null), new ParallelOptions {
                         MaxDegreeOfParallelism = 4, CancellationToken = cancellation }, file =>
                     {
                         string target = Paths.Under(stage, file.Path);
@@ -351,6 +354,7 @@ namespace OriginsPackInstaller
                         else Downloads.Fetch(file, target, cancellation);
                         completed("Verified " + file.Path);
                     });
+                    ModPatches.Install(pack, root, stage, completed, cancellation);
                     cancellation.ThrowIfCancellationRequested();
                     if (safeToCommit != null && !safeToCommit()) throw new IOException("Minecraft is running. The update will be retried after it closes.");
                     var receipt = new Receipt { Version = pack.Manifest.versionId, Mods = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) };

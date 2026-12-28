@@ -22,6 +22,8 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "Alt41rr/exemplar-origins")
 FEEDS = {("1.20.1", "fabric-loader"): "exemplar-update.json", ("1.21.1", "neoforge"): "exemplar-update-1.21.1.json"}
 NAME = "Exemplar: Origins"
 INDEX = "modrinth.index.json"
+PATCHES = "exemplar-patches.json"  # mods that the installer downloads and then changes, see source/ModPatches.cs
+MAX_PATCH = 64 * 1024 * 1024
 FOLDERS = set("mods config defaultconfigs resourcepacks shaderpacks datapacks kubejs scripts "
               "global_packs openloader paxi patchouli_books schematics journeymap xaero "
               "globalpacks assets icon resource_pack".split())
@@ -126,9 +128,48 @@ class Pack:
                         raise Stop(f"The pack bundles this file twice: {path}")
                     seen.add(path.lower())
                     self.bundled.add(path)
-        self.client = {p for p, e in self.files.items() if side(e, "client") != "unsupported"} | self.bundled
+        self.patched, self.sources = set(), {}
+        if PATCHES in archive.namelist():
+            self.read_patches(archive)
+        self.client = {p for p, e in self.files.items() if side(e, "client") != "unsupported"} | self.bundled | self.patched
         if not self.client:
             raise Stop("There are no player files in this pack.")
+
+    def read_patches(self, archive):
+        try:
+            listing = json.loads(archive.read(PATCHES))
+        except ValueError:
+            raise Stop("The list of changed mods cannot be read.")
+        if listing.get("format") != 1:
+            raise Stop("The installer does not know this list of changed mods.")
+        used = {p.lower() for p in self.client_paths()}
+        for item in listing.get("patches") or []:
+            path = item.get("path")
+            check_path(path)
+            if path.lower() in used:
+                raise Stop(f"The pack lists this file twice: {path}")
+            used.add(path.lower())
+            patch = item.get("patch") or ""
+            if not patch.startswith("patches/") or patch not in archive.namelist() or \
+                    archive.getinfo(patch).file_size > MAX_PATCH or not item.get("sources"):
+                raise Stop(f"The changes are missing for {path}")
+            for part in [item, *item["sources"]]:
+                hashes = part.get("hashes") or {}
+                if (not re.fullmatch(r"[0-9a-fA-F]{40}", hashes.get("sha1") or "") or
+                        not re.fullmatch(r"[0-9a-fA-F]{128}", hashes.get("sha512") or "") or
+                        not isinstance(part.get("fileSize"), int) or not 0 < part["fileSize"] <= MAX_PATCH):
+                    raise Stop(f"Download details are missing for {path}")
+            for source in item["sources"]:
+                if not source.get("downloads"):
+                    raise Stop(f"Download details are missing for {path}")
+                for url in source["downloads"]:
+                    if not allowed(url):
+                        raise Stop(f"The installer does not allow this download link: {url}")
+                self.sources[source["hashes"]["sha512"].lower()] = dict(source, path=f"{path} (official file)")
+            self.patched.add(path)
+
+    def client_paths(self):
+        return {p for p, e in self.files.items() if side(e, "client") != "unsupported"} | self.bundled
 
     def client_mods(self):
         return {p for p in self.client if p.startswith("mods/")}
@@ -154,7 +195,7 @@ def review(live, new):
     if live.needs != new.needs:
         found.append("Minecraft or loader version changed. Background updates will NOT install this. "
                      f"Players must run the installer by hand. Old: {live.needs}. New: {new.needs}.")
-    listed, bundled = keys(new.files), {mod_key(p) for p in new.bundled}
+    listed, bundled = keys(new.files), {mod_key(p) for p in new.bundled | new.patched}
     lost, moved = [], []
     for path, entry in live.files.items():
         if side(entry, "server") == "unsupported" or {mod_key(path, entry), mod_key(path)} & listed:
@@ -251,6 +292,7 @@ def main():
     bullets("Player mods removed", sorted(live.client_mods() - new.client_mods()))
     fresh = [e for p, e in new.files.items()
              if p not in live.files or live.files[p]["hashes"]["sha512"].lower() != e["hashes"]["sha512"].lower()]
+    fresh += [e for sha, e in new.sources.items() if sha not in live.sources]
     with ThreadPoolExecutor(4) as pool:
         broken = [problem for problem in pool.map(verify_download, fresh) if problem]
     if broken:

@@ -14,7 +14,7 @@ Older versions, for Minecraft 1.20.1: Version 1.2.10 added Arcane Archive. Versi
 
 [Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.2.0.0.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
 
-Close Minecraft and its launcher, then open the installer. It downloads the latest modpack for you. With Legacy Launcher, it sets up NeoForge, adds a version named Exemplar Origins 1.21.1 and selects it. With other launchers, first make a new profile with Minecraft 1.21.1 and NeoForge 21.1.269, or import the modpack file. Keep background updates ticked to get new versions automatically.
+Close Minecraft and its launcher, then open the installer. It downloads the latest modpack for you. With Legacy Launcher, it sets up NeoForge, adds a version named Exemplar Origins 1.21.1 and selects it. With other launchers, first make a new profile with Minecraft 1.21.1 and NeoForge 21.1.269. Then choose that profile in the installer. Do not only import the modpack file: nine mods are finished by the installer and would be missing. Keep background updates ticked to get new versions automatically.
 
 **Coming from 1.20.1:** the old installer and its background updates cannot do this update, so download the new installer once. With Legacy Launcher, your old game stays in its own folder, and your settings and server list are copied. With other launchers, do not choose your old 1.20.1 profile.
 

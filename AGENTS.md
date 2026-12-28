@@ -35,6 +35,7 @@ There are two feeds, because installers before 1.7.0 cannot set up NeoForge:
 
 - `source/Updates.cs`: reads the feed, runs background updates.
 - `source/PackInstaller.cs`: checks, downloads and installs packs, with backup and rollback. Mods that are not in the pack are moved to `pack-backup-…` in the profile, both in the window and in background updates.
+- `source/ModPatches.cs`: nine mods are not in the pack as changed copies. The pack has only our changes (`exemplar-patches.json` and `patches/`); the installer downloads the official mods and applies them. Launchers that import the `.mrpack` themselves skip this, so those mods are missing there. The same rules are in `publish_pack.py`.
 - `source/LiteMode.cs`: the Lite version. It holds the list of files Lite skips, the lighter video settings and the 4 GB memory limit. Only skip client-only files, or Lite players cannot join the server.
 - `source/InstallerWindow.cs`, `source/GlassWizard.cs`: the installer window. The installer version is in `InstallerWindow.cs`.
 - `source/LegacyNeoForgeSetup.cs`, `source/LegacyLauncherSettings.cs`: run NeoForge's own installer, add the `Exemplar Origins 1.21.1` version to Legacy Launcher and select it. The pack uses its own `exemplar-origins-1.21.1` folder, so the old game stays.
