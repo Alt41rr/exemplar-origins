@@ -13,8 +13,8 @@ namespace OriginsPackInstaller
         public const int MemoryMb = 4096;
 
         // Only skip things the server does not need. Names are compared by their start, so new mod versions still match.
-        private static readonly string[] Skipped = { "mods/DistantHorizons-", "mods/iris-", "mods/visuality-", "mods/animatica-",
-            "mods/fabricskyboxes-", "mods/fsb-interop-", "shaderpacks/" };
+        private static readonly string[] Skipped = { "mods/DistantHorizons-", "mods/iris-", "mods/visuality-", "mods/animatica", "mods/AnimaticaFoxified-",
+            "mods/fabricskyboxes-", "mods/fsb-interop-", "mods/nuit-", "shaderpacks/" };
 
         private static readonly Dictionary<string, string> Options = new Dictionary<string, string> {
             { "renderDistance", "6" }, { "simulationDistance", "5" }, { "graphicsMode", "0" }, { "renderClouds", "\"false\"" },

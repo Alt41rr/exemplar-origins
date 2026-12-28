@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Exemplar: Origins")]
 [assembly: AssemblyProduct("Exemplar: Origins")]
 [assembly: AssemblyDescription("Exemplar: Origins modpack installer")]
-    [assembly: AssemblyVersion("1.6.0.0")]
-    [assembly: AssemblyFileVersion("1.6.0.0")]
+    [assembly: AssemblyVersion("1.7.0.0")]
+    [assembly: AssemblyFileVersion("1.7.0.0")]
 
 namespace OriginsPackInstaller
 {
@@ -187,13 +187,13 @@ namespace OriginsPackInstaller
         }
         private void SetupLegacyFabric(string root = null)
         {
-            if (pack == null || !pack.Manifest.dependencies.ContainsKey("fabric-loader")) return;
+            if (pack == null || !LegacySetup.Supports(pack)) return;
             if (String.IsNullOrWhiteSpace(root))
                 root = LegacyDefaultRoot();
             legacyRoot = Path.GetFullPath(root);
             selectedProfile = new GameProfile {
-                Name = LegacyFabricSetup.VersionName, Launcher = "Legacy Launcher", GameDirectory = LegacyFabricSetup.GameFolder(legacyRoot),
-                Minecraft = pack.Manifest.dependencies["minecraft"], Loader = "fabric", LoaderVersion = pack.Manifest.dependencies["fabric-loader"]
+                Name = LegacySetup.VersionName(pack), Launcher = "Legacy Launcher", GameDirectory = LegacySetup.GameFolder(pack, legacyRoot),
+                Minecraft = pack.Manifest.dependencies["minecraft"], Loader = LegacySetup.LoaderName(pack).ToLowerInvariant(), LoaderVersion = LegacySetup.LoaderVersion(pack)
             };
             automaticLegacyFabric = true;
             confirmedProfile = false;
@@ -335,8 +335,8 @@ namespace OriginsPackInstaller
             try { installResult = await Task.Run(() => {
                 if (setupFabric)
                 {
-                    ((IProgress<InstallProgress>)reporter).Report(new InstallProgress { Done = 0, Total = activePack.Files.Count, Message = "Downloading Fabric and creating the Legacy Launcher profile…" });
-                    LegacyFabricSetup.Install(activePack, fabricRoot, token);
+                    ((IProgress<InstallProgress>)reporter).Report(new InstallProgress { Done = 0, Total = activePack.Files.Count, Message = "Downloading " + LegacySetup.LoaderName(activePack) + " and creating the Legacy Launcher profile. This can take a few minutes…" });
+                    LegacySetup.Install(activePack, fabricRoot, launcherSettings, token);
                 }
                 var result = Updates.RunForegroundInstall(activePack, destination, reporter, token, activeFeed, enable);
                 if (newLite)
@@ -348,7 +348,7 @@ namespace OriginsPackInstaller
                 if (setupFabric)
                 {
                     // The pack is installed by now, so a problem here is only a note for the player.
-                    try { LegacyLauncherSettings.SelectVersion(launcherSettings, LegacyFabricSetup.VersionName, activePack.Lite, wasLite); }
+                    try { LegacyLauncherSettings.SelectVersion(launcherSettings, LegacySetup.VersionName(activePack), activePack.Lite, wasLite); }
                     catch (IOException error) { selectError = error.Message; }
                     catch (UnauthorizedAccessException error) { selectError = error.Message; }
                 }
@@ -380,7 +380,7 @@ namespace OriginsPackInstaller
             {
                 case Page.Welcome: if (pack == null) await DownloadPack(true); else EnterLaunchers(); break;
                 case Page.Launcher:
-                    if (selectedLauncher != null && selectedLauncher.Key == "legacy" && pack.Manifest.dependencies.ContainsKey("fabric-loader") && selectedProfile == null) SetupLegacyFabric();
+                    if (selectedLauncher != null && selectedLauncher.Key == "legacy" && LegacySetup.Supports(pack) && selectedProfile == null) SetupLegacyFabric();
                     else if (selectedLauncher != null) Render(Page.Instance);
                     break;
                 case Page.Instance: if (ProfileReady()) Render(Page.Review); break;

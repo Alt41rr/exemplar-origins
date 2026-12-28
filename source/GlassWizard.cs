@@ -109,7 +109,7 @@ namespace OriginsPackInstaller
             if (page == Page.Welcome)
             {
                 PanelText("Modpack", pack == null ? "Download the latest release or choose a local .mrpack file." : PackSummary());
-                PanelText("Before you begin", "Close your launcher and Minecraft before installing. Legacy Launcher can set up Fabric automatically.");
+                PanelText("Before you begin", "Close your launcher and Minecraft before installing. Legacy Launcher can be set up automatically.");
                 Commands(Command("Choose pack file", BrowsePack), Command("Download latest", async delegate { await DownloadPack(false); }));
                 if (!String.IsNullOrEmpty(preferences.GameFolder)) Commands(Command("Manage updates", ManageUpdates),Command("Update log",ShowLog));
             }
@@ -121,8 +121,8 @@ namespace OriginsPackInstaller
             }
             if (page == Page.Instance)
             {
-                bool canAuto = selectedLauncher.Key == "legacy" && pack.Manifest.dependencies.ContainsKey("fabric-loader");
-                if (canAuto) Pick("Set up Fabric automatically", "Adds a version named Exemplar Origins and selects it for you", automaticLegacyFabric,
+                bool canAuto = selectedLauncher.Key == "legacy" && LegacySetup.Supports(pack);
+                if (canAuto) Pick("Set up " + LegacySetup.LoaderName(pack) + " automatically", "Adds a version named " + LegacySetup.VersionName(pack) + " and selects it for you", automaticLegacyFabric,
                     delegate { if (!automaticLegacyFabric) SetupLegacyFabric(); });
                 if (canAuto)
                 {
@@ -151,7 +151,7 @@ namespace OriginsPackInstaller
                 Pick((lite ? "✓ " : "") + "Lite version", "For PCs with 8 GB of memory. The same game and server, without Distant Horizons, shaders and extra effects." + pc, lite, delegate { lite = true; Render(page); });
                 PanelText("Modpack",PackSummary()); PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
                 OldModsPanel();
-                if (automaticLegacyFabric) PanelText("Fabric setup", "The installer will download Fabric, add a version named Exemplar Origins to Legacy Launcher and select it. Keep the launcher closed.");
+                if (automaticLegacyFabric) PanelText(LegacySetup.LoaderName(pack) + " setup", "The installer will download " + LegacySetup.LoaderName(pack) + ", add a version named " + LegacySetup.VersionName(pack) + " to Legacy Launcher and select it. Keep the launcher closed.");
                 Toggle("Keep this profile updated in the background",backgroundUpdates,x => backgroundUpdates=x);
                 Commands(Command("Change update source",EditSource));
             }
@@ -166,8 +166,8 @@ namespace OriginsPackInstaller
             if(page == Page.Complete)
             {
                 PanelText(selectedProfile.Name,selectedProfile.GameDirectory);
-                if (automaticLegacyFabric) PanelText("Next step", legacySelectError == null ? "Open Legacy Launcher. Exemplar Origins is already selected, so just start the game."
-                    : "Open Legacy Launcher and choose Exemplar Origins from the version list. It could not be selected for you: " + legacySelectError);
+                if (automaticLegacyFabric) PanelText("Next step", legacySelectError == null ? "Open Legacy Launcher. " + LegacySetup.VersionName(pack) + " is already selected, so just start the game."
+                    : "Open Legacy Launcher and choose " + LegacySetup.VersionName(pack) + " from the version list. It could not be selected for you: " + legacySelectError);
                 if (lite) PanelText("Lite version", (liteError == null ? "Video settings are set for speed. You can change them in the game. " : "The video settings could not be changed: " + liteError + " ") +
                     (automaticLegacyFabric && legacySelectError == null ? "Minecraft uses up to 4 GB of memory." : "Set Minecraft's memory to 4 GB (4096 MB) in your launcher."));
                 PanelText("Background updates",installResult.PreferenceError ?? (backgroundUpdates ? "Enabled" : "Disabled"));
