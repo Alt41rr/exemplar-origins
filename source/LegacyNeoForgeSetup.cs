@@ -137,29 +137,62 @@ namespace OriginsPackInstaller
             finally { try { Directory.Delete(work, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         }
 
-        // The same NeoForge version under a clear name. The game uses the last --gameDir, so this one opens the pack's own folder.
+        // The same NeoForge version under a clear name, with the pack's own game folder.
+        // NeoForge stops when --gameDir is given twice, and a version that inherits from Minecraft always gets Minecraft's own --gameDir too.
+        // So this writes one complete version (Minecraft and NeoForge together) with the folder in it once.
         internal static void WriteNamedVersion(Dictionary<string, object> profile, string mc, string root)
         {
             object value;
             if (!profile.TryGetValue("inheritsFrom", out value) || value as string != mc || !profile.TryGetValue("mainClass", out value) || String.IsNullOrEmpty(value as string))
                 throw new IOException("NeoForge returned an unexpected client profile.");
-            var arguments = profile.TryGetValue("arguments", out value) ? value as Dictionary<string, object> : null;
-            if (arguments == null) throw new IOException("NeoForge returned a client profile without launch arguments.");
-            var game = arguments.TryGetValue("game", out value) && value is System.Collections.IEnumerable
-                ? ((System.Collections.IEnumerable)value).Cast<object>().ToList() : new List<object>();
-            game.Add("--gameDir");
-            game.Add(GameFolder(root));
-            arguments["game"] = game;
-            profile["id"] = VersionName;
+            var json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
+            var merged = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(root, "versions", mc, mc + ".json")));
+            if (merged == null) throw new IOException("The Minecraft " + mc + " version file is empty.");
+            var game = Items(Arguments(merged), "game");
+            int folder = game.FindIndex(item => item as string == "--gameDir");
+            if (folder < 0 || folder + 1 >= game.Count || game.FindLastIndex(item => item as string == "--gameDir") != folder)
+                throw new IOException("The Minecraft " + mc + " version file has unexpected launch arguments.");
+            game[folder + 1] = GameFolder(root);
+            var loader = Arguments(profile);
+            merged["arguments"] = new Dictionary<string, object> {
+                { "game", game.Concat(Items(loader, "game")).ToList() },
+                { "jvm", Items(Arguments(merged), "jvm").Concat(Items(loader, "jvm")).ToList() } };
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            merged["libraries"] = Items(profile, "libraries").Concat(Items(merged, "libraries")).Where(item =>
+            {
+                var library = item as Dictionary<string, object>;
+                object name;
+                return library == null || !library.TryGetValue("name", out name) || names.Add(name as string + "|" +
+                    (library.ContainsKey("rules") ? json.Serialize(library["rules"]) : ""));
+            }).ToList();
+            merged["mainClass"] = profile["mainClass"];
+            merged["id"] = VersionName;
+            merged["jar"] = mc;
+            merged.Remove("inheritsFrom");
             string path = Path.Combine(root, "versions", VersionName, VersionName + ".json");
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.WriteAllText(temp, new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 }.Serialize(profile), new UTF8Encoding(false));
+                File.WriteAllText(temp, json.Serialize(merged), new UTF8Encoding(false));
                 if (File.Exists(path)) File.Replace(temp, path, null); else File.Move(temp, path);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+
+        private static Dictionary<string, object> Arguments(Dictionary<string, object> version)
+        {
+            object value;
+            var arguments = version.TryGetValue("arguments", out value) ? value as Dictionary<string, object> : null;
+            if (arguments == null) throw new IOException("A version file has no launch arguments.");
+            return arguments;
+        }
+
+        private static List<object> Items(Dictionary<string, object> from, string key)
+        {
+            object value;
+            return from.TryGetValue(key, out value) && value is System.Collections.IEnumerable && !(value is string)
+                ? ((System.Collections.IEnumerable)value).Cast<object>().ToList() : new List<object>();
         }
 
         // Personal things a player would miss. Copied once from the 1.20.1 folder and never overwritten. The old folder is only read.
