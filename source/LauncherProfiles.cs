@@ -37,10 +37,25 @@ namespace OriginsPackInstaller
             { detail = "Requires " + requiredLoader + " rather than " + Loader; return ProfileCompatibility.Mismatch; }
             if (!String.IsNullOrWhiteSpace(LoaderVersion) && !String.IsNullOrEmpty(requiredVersion) && LoaderVersion != requiredVersion)
             { detail = "Requires " + requiredLoader + " loader " + requiredVersion; return ProfileCompatibility.Mismatch; }
+            if (requiredLoader == "neoforge" && String.IsNullOrWhiteSpace(Minecraft) && HasFabricPack(GameDirectory))
+            { detail = "This folder has the old Fabric game. Choose a new, empty folder"; return ProfileCompatibility.Mismatch; }
             if (String.IsNullOrWhiteSpace(Minecraft) || String.IsNullOrWhiteSpace(Loader) || (!String.IsNullOrEmpty(requiredVersion) && String.IsNullOrWhiteSpace(LoaderVersion)))
             { detail = "Verify the profile's game and loader versions"; return ProfileCompatibility.Unverified; }
             detail = SharedDirectory ? "Matching versions · shared game folder" : "Matching versions";
             return ProfileCompatibility.Match;
+        }
+
+        // The 1.20.1 packs have a file that starts with "fabric-api-". Pack 2.0.0 does not (it uses forgified-fabric-api).
+        private static bool HasFabricPack(string folder)
+        {
+            try
+            {
+                string mods = Path.Combine(folder ?? "", "mods"), receipt = Path.Combine(folder ?? "", ".exemplar-origins.json");
+                return (Directory.Exists(mods) && Directory.GetFiles(mods, "fabric-api-*.jar*").Length > 0) ||
+                    (File.Exists(receipt) && File.ReadAllText(receipt).IndexOf("\"mods/fabric-api-", StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+            catch (IOException) { return true; }
+            catch (UnauthorizedAccessException) { return true; }
         }
     }
 
