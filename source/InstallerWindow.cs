@@ -76,7 +76,7 @@ namespace OriginsPackInstaller
             try { preferences = Updates.Read(); }
             catch (Exception error)
             {
-                preferences = new UpdateSettings { FeedUrl = "https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/exemplar-update.json" };
+                preferences = new UpdateSettings { FeedUrl = Updates.DefaultFeed };
                 notice = "Saved settings could not be read. " + error.GetBaseException().Message;
             }
             feedUrl = preferences.FeedUrl ?? "";
@@ -85,8 +85,8 @@ namespace OriginsPackInstaller
         }
         private void FindLocalPack()
         {
+            // The pack of the last installation is not used here: it can be an old version, and the 1.20.1 pack would be installed again.
             var candidates = new List<string>();
-            if (File.Exists(preferences.PackPath)) candidates.Add(preferences.PackPath);
             try { candidates.AddRange(Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, "*.mrpack")); }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             foreach (var candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
@@ -94,7 +94,7 @@ namespace OriginsPackInstaller
                 try
                 {
                     var available = Pack.Load(candidate);
-                    if (!String.Equals(available.Manifest.name, "Exemplar: Origins", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!String.Equals(available.Manifest.name, "Exemplar: Origins", StringComparison.OrdinalIgnoreCase) || available.Manifest.dependencies["minecraft"] != Updates.Minecraft) continue;
                     Version currentVersion, availableVersion;
                     if (pack == null || (Version.TryParse(pack.Manifest.versionId, out currentVersion) && Version.TryParse(available.Manifest.versionId, out availableVersion) && availableVersion.CompareTo(currentVersion) > 0)) pack = available;
                 }

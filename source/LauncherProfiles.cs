@@ -152,6 +152,10 @@ namespace OriginsPackInstaller
             var forge = Regex.Match(version, @"^(\d+\.\d+(?:\.\d+)?)-(forge|neoforge)-(.+)$", RegexOptions.IgnoreCase);
             if (forge.Success)
             { profile.Minecraft = forge.Groups[1].Value; profile.Loader = forge.Groups[2].Value.ToLowerInvariant(); profile.LoaderVersion = forge.Groups[3].Value; return; }
+            // NeoForge's own installer names 21.1.269 for Minecraft 1.21.1 "neoforge-21.1.269".
+            var neoforge = Regex.Match(version, @"^neoforge-((2[01])\.(\d+)\.\d+(?:-beta)?)$", RegexOptions.IgnoreCase);
+            if (neoforge.Success)
+            { profile.Minecraft = "1." + neoforge.Groups[2].Value + (neoforge.Groups[3].Value == "0" ? "" : "." + neoforge.Groups[3].Value); profile.Loader = "neoforge"; profile.LoaderVersion = neoforge.Groups[1].Value; return; }
             if (Regex.IsMatch(version, @"^\d+\.\d+(?:\.\d+)?$")) { profile.Minecraft = version; profile.Loader = "vanilla"; }
         }
 

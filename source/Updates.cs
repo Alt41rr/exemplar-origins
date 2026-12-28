@@ -46,7 +46,11 @@ namespace OriginsPackInstaller
 
     internal static class Updates
     {
-        private const string DefaultFeed = "https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/exemplar-update.json";
+        // The game version this installer is made for. Each game version has its own feed file, because installers before 1.7.0
+        // cannot set up NeoForge. They keep reading the old feed, which stays on 1.20.1.
+        internal const string Minecraft = "1.21.1";
+        internal const string DefaultFeed = "https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/exemplar-update-1.21.1.json";
+        private const string OldFeed = "https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/exemplar-update.json";
         private static readonly string TaskName = "Exemplar Origins Updater - " + WindowsIdentity.GetCurrent().User.Value;
         private static readonly string StateFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExemplarOriginsInstaller");
         private static readonly string SettingsPath = Path.Combine(StateFolder, "settings.json");
@@ -70,8 +74,14 @@ namespace OriginsPackInstaller
                 var source = Serializer.Deserialize<UpdateSource>(File.ReadAllText(sidecar));
                 if (source != null) settings.FeedUrl = source.manifestUrl;
             }
-            if (String.IsNullOrWhiteSpace(settings.FeedUrl)) settings.FeedUrl = DefaultFeed;
+            settings.FeedUrl = CurrentFeed(settings.FeedUrl);
             return settings;
+        }
+
+        // Older installers saved the address of the 1.20.1 feed on the player's PC.
+        internal static string CurrentFeed(string saved)
+        {
+            return String.IsNullOrWhiteSpace(saved) || String.Equals(saved.Trim(), OldFeed, StringComparison.OrdinalIgnoreCase) ? DefaultFeed : saved;
         }
 
         private static void Write(UpdateSettings settings)
