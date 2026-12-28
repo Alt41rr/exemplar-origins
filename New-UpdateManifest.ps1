@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Pack,
     [Parameter(Mandatory = $true)][string]$ReleaseUrl,
-    [string]$Output = 'exemplar-update.json'
+    [string]$Output
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +30,12 @@ if ($index.formatVersion -ne 1 -or $index.game -ne 'minecraft' -or $index.name -
     [string]::IsNullOrWhiteSpace($index.versionId)) {
     throw 'The exported modpack must have the name Exemplar: Origins and a version ID.'
 }
+# Each game version has its own feed. The same list is in .github/scripts/publish_pack.py.
+$feed = if ($index.dependencies.minecraft -eq '1.21.1' -and $index.dependencies.neoforge) { 'exemplar-update-1.21.1.json' }
+    elseif ($index.dependencies.minecraft -eq '1.20.1' -and $index.dependencies.'fabric-loader') { 'exemplar-update.json' }
+    else { throw 'No installer can use the game or loader version of this pack.' }
+if (!$Output) { $Output = $feed }
+if ((Split-Path $Output -Leaf) -like 'exemplar-update*.json' -and (Split-Path $Output -Leaf) -ne $feed) { throw "This pack belongs in $feed." }
 $update = [ordered]@{
     versionId = $index.versionId
     packUrl = $url.AbsoluteUri

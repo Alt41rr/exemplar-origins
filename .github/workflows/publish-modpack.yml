@@ -1,7 +1,8 @@
 name: Publish modpack
 
-# Upload a new .mrpack to packs/ on main. If every check passes, this updates
-# exemplar-update.json, which is the file every player's installer reads.
+# Upload a new .mrpack to packs/ on main. If every check passes, this updates the feed
+# that players' installers read: exemplar-update-1.21.1.json for the NeoForge 1.21.1 pack,
+# exemplar-update.json for the old Fabric 1.20.1 pack (installers before 1.7.0).
 on:
   push:
     branches: [main]
@@ -42,14 +43,15 @@ jobs:
         run: python3 .github/scripts/publish_pack.py
       - name: Make it live
         run: |
-          if git diff --quiet -- exemplar-update.json; then
+          feed=$(git diff --name-only -- exemplar-update.json exemplar-update-1.21.1.json)
+          if [ -z "$feed" ]; then
             echo "The feed did not change."
             exit 0
           fi
-          version=$(python3 -c "import json; print(json.load(open('exemplar-update.json'))['versionId'])")
+          version=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['versionId'])" "$feed")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add exemplar-update.json
+          git add "$feed"
           git commit -m "Activate Exemplar Origins $version update feed"
           git pull --rebase origin main
           git push origin HEAD:main

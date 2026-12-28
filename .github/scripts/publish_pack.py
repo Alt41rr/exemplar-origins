@@ -1,4 +1,4 @@
-"""Check an uploaded .mrpack and point exemplar-update.json at it.
+"""Check an uploaded .mrpack and point the update feed of its game version at it.
 
 Run by .github/workflows/publish-modpack.yml. Standard library only.
 The rules mirror Pack.Load in source/PackInstaller.cs and GetRelease in
@@ -17,7 +17,9 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "Alt41rr/exemplar-origins")
-FEED = "exemplar-update.json"
+# Each game version has its own feed. Installers before 1.7.0 read exemplar-update.json and cannot set up NeoForge,
+# so a 1.21.1 pack must never go in there. The new feed is also named in source/Updates.cs.
+FEEDS = {("1.20.1", "fabric-loader"): "exemplar-update.json", ("1.21.1", "neoforge"): "exemplar-update-1.21.1.json"}
 NAME = "Exemplar: Origins"
 INDEX = "modrinth.index.json"
 FOLDERS = set("mods config defaultconfigs resourcepacks shaderpacks datapacks kubejs scripts "
@@ -66,6 +68,16 @@ def allowed(url):
     host = (u.hostname or "").lower()
     return (u.scheme == "https" and u.port in (None, 443) and not u.username and not u.password and
             (host in ("cdn.modrinth.com", "forgecdn.net") or host.endswith(".forgecdn.net")))
+
+
+def feed_for(needs):
+    for (game, loader), feed in FEEDS.items():
+        # LegacyNeoForgeSetup.cs only accepts NeoForge versions like 21.1.269.
+        if (set(needs) == {"minecraft", loader} and needs["minecraft"] == game and
+                re.fullmatch(r"\d+\.\d+\.\d+", str(needs[loader]))):
+            return feed
+    raise Stop(f"No installer can use this game or loader version: {needs}. "
+               "Allowed: " + " or ".join(f"Minecraft {game} with {loader}" for game, loader in FEEDS) + ".")
 
 
 def side(entry, name):
@@ -140,7 +152,7 @@ def review(live, new):
     """Things that are allowed, but that a person should agree to first."""
     found = []
     if live.needs != new.needs:
-        found.append("Minecraft or Fabric version changed. Background updates will NOT install this. "
+        found.append("Minecraft or loader version changed. Background updates will NOT install this. "
                      f"Players must run the installer by hand. Old: {live.needs}. New: {new.needs}.")
     listed, bundled = keys(new.files), {mod_key(p) for p in new.bundled}
     lost, moved = [], []
@@ -198,10 +210,10 @@ def find_pack():
 def live_pack(feed):
     found = re.fullmatch(r"https://raw\.githubusercontent\.com/[^/]+/[^/]+/([0-9a-f]{40})/(.+)", feed["packUrl"])
     if not found:
-        raise Stop("Cannot read the pack link in exemplar-update.json.")
+        raise Stop("Cannot read the pack link in the update feed.")
     data = git("show", f"{found[1]}:{urllib.parse.unquote(found[2])}")
     if hashlib.sha512(data).hexdigest() != feed["sha512"].lower():
-        raise Stop("The live pack does not match exemplar-update.json.")
+        raise Stop("The live pack does not match the update feed.")
     return Pack(data)
 
 
@@ -218,10 +230,12 @@ def main():
     report(f"## {path}")
     with open(path, "rb") as source:
         data = source.read()
-    with open(FEED, encoding="utf-8-sig") as source:
-        feed = json.load(source)
     digest = hashlib.sha512(data).hexdigest()
     new = Pack(data)
+    feed_file = feed_for(new.needs)
+    report(f"Update feed: {feed_file}")
+    with open(feed_file, encoding="utf-8-sig") as source:
+        feed = json.load(source)
     if new.name != NAME:
         raise Stop(f'The pack name is "{new.name}". It must be exactly "{NAME}".')
     new_version = version(new.version)
@@ -252,7 +266,7 @@ def main():
 
     commit = git("log", "-1", "--format=%H", "--", path).decode().strip()
     url = f"https://raw.githubusercontent.com/{REPO}/{commit}/{urllib.parse.quote(path)}"
-    with open(FEED, "w", encoding="utf-8", newline="\n") as out:
+    with open(feed_file, "w", encoding="utf-8", newline="\n") as out:
         json.dump({"versionId": new.version, "packUrl": url, "sha512": digest, "fileSize": len(data)}, out, indent=2)
         out.write("\n")
     report(f"\nAll checks passed. Version {new.version} is ready to go live.")
