@@ -1,3 +1,4 @@
+# Only for the old pack 1.2.10 (Minecraft 1.20.1, Fabric). It refuses every other version.
 param(
     [string]$Pack = (Join-Path $PSScriptRoot '../packs/Exemplar.Origins.1.2.10.mrpack'),
     [string]$Output = (Join-Path $PSScriptRoot '../server-upload-1.2.10')

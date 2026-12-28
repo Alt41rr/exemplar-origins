@@ -1,6 +1,20 @@
 # Exemplar: Origins, full list of changes
 
-Everything added, changed and removed, up to December 25, 2026. Players need pack **1.2.10 or newer** to join.
+Everything added, changed and removed, up to December 28, 2026. Players need pack **2.0.0** to join.
+
+## Pack 2.0.0: Minecraft 1.21.1 and NeoForge
+
+Download the new installer (1.7.0). The old one cannot do this update.
+
+| Change | What it means |
+|---|---|
+| Minecraft 1.21.1 with NeoForge | The world, items, levels and races come along. |
+| Create and Create Aeronautics | Added. |
+| Farmer's Delight | Added. It replaces Croptopia. |
+| Croptopia | Removed. Its food, crops and seeds disappear. |
+| Arcane Archive | Removed. |
+| Charm chests | Become normal chests. |
+| Old graves | Become chests called "Old grave". |
 
 ## Next server update (race mod 0.2.2)
 
