@@ -4,7 +4,7 @@
 
 Minecraft 1.21.1 · NeoForge 21.1.269 · Java 21 or newer
 
-- Players need pack 2.0.0. `Build-ServerUpload.ps1`, `server-mods.csv` and `exemplar_pack_check.json` in this folder are for 1.2.10 and do **not** work for 2.0.0. The 2.0.0 server files are made and uploaded by the owner's own tools.
+- Players need pack 2.0.1. `Build-ServerUpload.ps1`, `server-mods.csv` and `exemplar_pack_check.json` in this folder are for 1.2.10 and do **not** work for 2.0.0. The 2.0.0 server files are made and uploaded by the owner's own tools.
 - The pack file is not a server. It has client-only mods, and server-only mods such as EasyAuth and Ledger are not in it.
 - Back up the world first. A world that was opened in 1.21.1 cannot be opened in 1.20.1 again.
 - Update the server first, then publish the pack.

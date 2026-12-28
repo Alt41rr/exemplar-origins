@@ -12,7 +12,7 @@ Older versions, for Minecraft 1.20.1: Version 1.2.10 added Arcane Archive. Versi
 
 **[Download the Windows installer v1.7.0](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe)**
 
-[Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.2.0.0.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
+[Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.2.0.1.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
 
 Close Minecraft and its launcher, then open the installer. It downloads the latest modpack for you. With Legacy Launcher, it sets up NeoForge, adds a version named Exemplar Origins 1.21.1 and selects it. With other launchers, first make a new profile with Minecraft 1.21.1 and NeoForge 21.1.269. Then choose that profile in the installer. Do not only import the modpack file: nine mods are finished by the installer and would be missing. Keep background updates ticked to get new versions automatically.
 

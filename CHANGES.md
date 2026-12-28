@@ -1,6 +1,14 @@
 # Exemplar: Origins, full list of changes
 
-Everything added, changed and removed, up to December 28, 2026. Players need pack **2.0.0** to join.
+Everything added, changed and removed, up to December 28, 2026. Players need pack **2.0.1** to join.
+
+## Pack 2.0.1: less lag
+
+| Change | What it means |
+|---|---|
+| Create: LazyTick | Added. Create machines cost the server less work. Everyone needs it to join. |
+| Create: Nowheel | Added. Create machines cost your PC less work. |
+| Machine limits (server only) | 64 Create machines per chunk, 500 per player, 512 blocks in one moving machine. Shafts, cogwheels and gearboxes do not count, and a belt counts as one. Type `/machines` to see your numbers. The Schematicannon cannot be placed. |
 
 ## Pack 2.0.0: Minecraft 1.21.1 and NeoForge
 
