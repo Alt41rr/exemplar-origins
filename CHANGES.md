@@ -18,6 +18,7 @@ Run the installer again, or let it update by itself. The installer deletes your 
 | Dendro cloud | Also hurts undead mobs and spiders. |
 | Magmin | Explodes on death again. It does not break blocks. |
 | Race vision | The special sight of some races works again. |
+| Payback, Cubical, Endslayer, Raider and Sniper | The extra damage of these enchantments now always counts. Payback works below 5 hearts. |
 | Login after dying | No more false "log in" message. |
 
 **Removed:** Charm, Bountiful, Farmer's Delight, Polymorph, WorldEdit, FancyMenu, MidnightControls, Tweakerge, Better Advancements, Better Mount HUD, Debugify and some small extras. Blocks and items from Charm, Bountiful and Farmer's Delight disappear from the world.
