@@ -365,8 +365,8 @@ namespace OriginsPackInstaller
                     if (safeToCommit != null && !safeToCommit()) throw new IOException("Minecraft is running. The update will be retried after it closes.");
                     progress.Report(new InstallProgress { Done = done, Total = pack.Files.Count, Message = "Installing files. Please wait…" });
                     Commit(pack, root, stage, backup, previous);
-                    // Only Exemplar's own folder: this installer made it, so mods that are not in the pack are deleted. Elsewhere they stay in the backup.
-                    if (OwnFolder(root, previous)) DeleteOldMods(backup);
+                    // Everything worked: old mods are deleted, so only the pack's mods are left. Old settings stay in the backup.
+                    DeleteOldMods(backup);
                     return Directory.Exists(backup) ? backup : null;
                 }
                 finally
@@ -446,7 +446,7 @@ namespace OriginsPackInstaller
                 var expected = new HashSet<string>(pack.Files.Select(item => item.Path), StringComparer.OrdinalIgnoreCase);
                 var obsolete = new HashSet<string>(OldMods(pack, root), StringComparer.OrdinalIgnoreCase);
                 if (previous != null) obsolete.UnionWith(previous.Mods.Keys.Where(old => !expected.Contains(old)));
-                // Old mods are moved to the backup folder, so a player can take one back.
+                // Old mods wait in the backup folder until everything worked, so a failed install can put them back.
                 foreach (var old in obsolete)
                 {
                     var current = Paths.Under(root, old);

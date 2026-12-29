@@ -84,7 +84,7 @@ namespace OriginsPackInstaller
                 var old = Installer.OldMods(lite ? pack.ForLite() : pack, selectedProfile.GameDirectory);
                 if (old.Count == 0) return;
                 string names = String.Join(", ", old.Take(5).Select(file => file.Substring(5))) + (old.Count > 5 ? " and " + (old.Count - 5) + " more" : "");
-                PanelText("Old mods to remove: " + old.Count, "This profile has mods that are not in the new pack. They will be " + (Installer.DeletesOldMods(selectedProfile.GameDirectory) ? "deleted: " : "moved to a backup folder in the profile: ") + names +
+                PanelText("Old mods to remove: " + old.Count, "This profile has mods that are not in the new pack. They will be " + "deleted: " + names +
                     "." + (selectedProfile.SharedDirectory ? "\nThis game folder is shared with other profiles, so they lose these mods too." : "") +
                     "\nWorlds, screenshots and the server list stay.");
             }

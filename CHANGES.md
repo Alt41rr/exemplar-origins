@@ -1,6 +1,26 @@
 # Exemplar: Origins, full list of changes
 
-Everything added, changed and removed, up to December 28, 2026. Players need pack **2.0.1** to join.
+Everything added, changed and removed, up to December 29, 2026. Players need pack **2.0.3** to join.
+
+## Pack 2.0.3: crash fixes and race fixes
+
+Run the installer again, or let it update by itself. The installer deletes your old mods and puts in the new ones. Players need pack **2.0.3** to join.
+
+| Change | What it means |
+|---|---|
+| Drowning no longer crashes the game | Debugify was the cause. It is removed. |
+| No more 0 hearts without dying | Health could turn into a broken number after "not rescued in time". |
+| Piglins appear again | They could not be created with the old mods. |
+| Refractor, Road Runner, Monke, Animated Armor and Azer | They sink in water and move there as on land, also while sprinting. |
+| Minotaur | A little smaller, so it can swim up again. |
+| Chameleon and Myconoids | Hold on to walls without sliding down. |
+| Penguin and Merfolk | Swim faster. |
+| Dendro cloud | Also hurts undead mobs and spiders. |
+| Magmin | Explodes on death again. It does not break blocks. |
+| Race vision | The special sight of some races works again. |
+| Login after dying | No more false "log in" message. |
+
+**Removed:** Charm, Bountiful, Farmer's Delight, Polymorph, WorldEdit, FancyMenu, MidnightControls, Tweakerge, Better Advancements, Better Mount HUD, Debugify and some small extras. Blocks and items from Charm, Bountiful and Farmer's Delight disappear from the world.
 
 ## Pack 2.0.1: less lag
 
