@@ -16,11 +16,11 @@ Older versions, for Minecraft 1.20.1: Version 1.2.10 added Arcane Archive. Versi
 
 Close Minecraft and your launcher, open the installer, and press **Install**. It finds your launcher by itself. With Legacy Launcher it also sets up NeoForge and selects Exemplar Origins 1.21.1 for you. With other launchers, first make a new profile named Exemplar with Minecraft 1.21.1 and NeoForge 21.1.265 or newer (21.1.269 is best). Do not only import the modpack file: nine mods are finished by the installer and would be missing.
 
-**Old mods:** the installer puts in the mods the server needs and takes out every other mod. In a folder it has installed to before, old mods are deleted. The first time in a folder, or in a shared .minecraft folder, they are moved to a backup folder. Worlds, screenshots and settings stay.
+**Old mods:** the installer puts in the mods of the pack and deletes every other mod in the game folder you choose. If the install fails, your old mods are put back. Worlds, screenshots and the server list stay.
 
 **Coming from 1.20.1:** the old installer and its background updates cannot do this update, so download the new installer once. With Legacy Launcher, your old game stays in its own folder, and your settings and server list are copied. With other launchers, do not choose your old 1.20.1 profile.
 
-**Using a profile that already has mods:** mods that are not in the pack are moved to a `pack-backup` folder inside the profile, so you can take one back. Worlds, screenshots and the server list stay. Every pack update does this too, including with mods you added yourself.
+**Using a profile that already has mods:** mods that are not in the pack are deleted, including mods you added yourself. Copy them somewhere else first if you want to keep them. Every pack update does this too.
 
 **Lite version:** for PCs with 8 GB of memory. Choose Full or Lite before you install. Lite leaves out Distant Horizons, Iris, the shader pack, Visuality, Animatica and Nuit with its add-on. It also lowers the video settings. With the automatic Legacy Launcher setup, Minecraft uses up to 4 GB of memory. Lite players join the same server and get the same updates. To switch, run the installer again.
 
