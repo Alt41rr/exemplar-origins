@@ -10,7 +10,7 @@ Older versions, for Minecraft 1.20.1: Version 1.2.10 added Arcane Archive. Versi
 
 ## Download
 
-**[Download the Windows installer v1.9.0](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe)**
+**[Download the Windows installer v1.9.1](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/installer/Exemplar.Origins.exe)**
 
 [Modpack (.mrpack)](https://raw.githubusercontent.com/Alt41rr/exemplar-origins/main/packs/Exemplar.Origins.2.0.3.mrpack) · [Server setup](server/SETUP.md) · [Server mod list](server/server-mods.csv)
 
@@ -34,6 +34,6 @@ The server needs Minecraft 1.21.1 and NeoForge 21.1.269. See [Server setup](serv
 
 ## Updates
 
-The installer checks the [update manifest](exemplar-update-1.21.1.json) when background updates are enabled and Minecraft is closed. Version 1.4.2 skips older releases during background checks. Version 1.4.4 shows a Windows notification with the mods that changed. Version 1.5.0 adds the Lite version. Version 1.6.0 can install into a profile that already has mods. Version 1.7.0 sets up NeoForge and reads its own update manifest. Version 1.8.0 has one screen with one Install button and deletes old mods. Version 1.9.0 deletes old mods in every game folder you choose, not only in its own. Installers before 1.7.0 keep reading the [old one](exemplar-update.json), which stays on 1.2.10 for Minecraft 1.20.1. The installer does not update itself, so download it again to get a new one.
+The installer checks the [update manifest](exemplar-update-1.21.1.json) when background updates are enabled and Minecraft is closed. Version 1.4.2 skips older releases during background checks. Version 1.4.4 shows a Windows notification with the mods that changed. Version 1.5.0 adds the Lite version. Version 1.6.0 can install into a profile that already has mods. Version 1.7.0 sets up NeoForge and reads its own update manifest. Version 1.8.0 has one screen with one Install button and deletes old mods. Version 1.9.0 deletes old mods in every game folder you choose, not only in its own. Version 1.9.1 repairs NeoForge when the launcher has changed its version file. Installers before 1.7.0 keep reading the [old one](exemplar-update.json), which stays on 1.2.10 for Minecraft 1.20.1. The installer does not update itself, so download it again to get a new one.
 
 To publish a modpack, upload one `.mrpack` with a higher version to `packs/`, then check the Actions tab. See [AGENTS.md](AGENTS.md).

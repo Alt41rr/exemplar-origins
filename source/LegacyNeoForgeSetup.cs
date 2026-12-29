@@ -80,10 +80,33 @@ namespace OriginsPackInstaller
         {
             string mc = pack.Manifest.dependencies["minecraft"], neoforge = pack.Manifest.dependencies["neoforge"];
             if (!Regex.IsMatch(mc, @"^\d+\.\d+(\.\d+)?$") || !Regex.IsMatch(neoforge, @"^\d+\.\d+\.\d+$")) throw new IOException("Invalid NeoForge version information.");
-            if (!Installed(root, mc, neoforge)) RunInstaller(root, neoforge, settingsFile, token);
-            if (!Installed(root, mc, neoforge)) throw new IOException("NeoForge did not install completely. Try again.");
             string profile = Path.Combine(root, "versions", VersionId(neoforge), VersionId(neoforge) + ".json");
+            if (!Installed(root, mc, neoforge)) RunInstaller(root, neoforge, settingsFile, token);
+            else if (!Original(profile, mc))
+            {
+                // Legacy Launcher rewrites a version when it is played directly. Let NeoForge write its own file again.
+                string old = profile + ".exemplar-old";
+                File.Copy(profile, old, true);
+                File.Delete(profile);
+                try { RunInstaller(root, neoforge, settingsFile, token); }
+                finally { if (!File.Exists(profile)) File.Move(old, profile); else File.Delete(old); }
+            }
+            if (!Installed(root, mc, neoforge)) throw new IOException("NeoForge did not install completely. Try again.");
             WriteNamedVersion(new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 }.Deserialize<Dictionary<string, object>>(File.ReadAllText(profile)), mc, root);
+        }
+
+        // True for the file that NeoForge wrote itself: it builds on Minecraft's own version.
+        internal static bool Original(string profile, string mc)
+        {
+            try
+            {
+                var version = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 }.Deserialize<Dictionary<string, object>>(File.ReadAllText(profile));
+                object value;
+                return version != null && version.TryGetValue("inheritsFrom", out value) && value as string == mc &&
+                    version.TryGetValue("mainClass", out value) && !String.IsNullOrEmpty(value as string);
+            }
+            catch (ArgumentException) { return false; }
+            catch (InvalidOperationException) { return false; }
         }
 
         private static void RunInstaller(string root, string neoforge, string settingsFile, CancellationToken token)

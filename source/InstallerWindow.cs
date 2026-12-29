@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Exemplar: Origins")]
 [assembly: AssemblyProduct("Exemplar: Origins")]
 [assembly: AssemblyDescription("Exemplar: Origins modpack installer")]
-    [assembly: AssemblyVersion("1.9.0.0")]
-    [assembly: AssemblyFileVersion("1.9.0.0")]
+    [assembly: AssemblyVersion("1.9.1.0")]
+    [assembly: AssemblyFileVersion("1.9.1.0")]
 
 namespace OriginsPackInstaller
 {
