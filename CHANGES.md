@@ -1,10 +1,32 @@
 # Exemplar: Origins, full list of changes
 
-Everything added, changed and removed, up to December 29, 2026. Players need pack **2.0.3** to join.
+Everything added, changed and removed, up to December 30, 2026. Players need pack **2.1.0** to join.
+
+## Pack 2.1.0: new bosses, weapons and Farmer's Delight
+
+Run the installer again, or let it update by itself. Players need pack **2.1.0** to join.
+
+| Change | What it means |
+|---|---|
+| Bosses of Mass Destruction, Mine Cells, DungeonZ, It Takes a Pillage | Added. New bosses, mobs and dungeons. Most of them are in land nobody has visited yet. |
+| Marium's Soulslike Weaponry, Simply Swords, Simply Bows, Artifacts | Added. New weapons and special items. |
+| YUNG's Better Nether Fortresses, Gardens of the Dead | Added. New places in the Nether. |
+| Create: Diesel Generators | Added. Diesel engines, crude oil and a refinery. |
+| Create: Liquid Fuel (server only) | Added. Blaze Burners can run on liquid fuel. |
+| Create Big Cannons | Added. Cannons can destroy buildings. |
+| Backported Spears | Added. Spears from newer Minecraft. |
+| Bundle Backport-ish | Added. Use the mouse wheel to pick an item in a bundle. |
+| Farmer's Delight | Is back. Items that disappeared in 2.0.3 do not come back. |
+| EMI and JEI | Replace Roughly Enough Items as the recipe viewer. |
+| Overflowing Bars | Added. Shows many hearts in one row. |
+| Races that sink in water | Can get out of the water again. |
+| Aarakocra and similar races | Their wings should show again. |
+| Giraffe | Reaches 4 blocks further, for blocks and for hits. |
+| New bosses | The bosses of Bosses of Mass Destruction and Marium's Soulslike Weaponry have 3 times the health and hit 1.5 times as hard. Many drop a little less loot. |
 
 ## Pack 2.0.3: crash fixes and race fixes
 
-Run the installer again, or let it update by itself. The installer deletes your old mods and puts in the new ones. Players need pack **2.0.3** to join.
+Run the installer again, or let it update by itself. The installer deletes your old mods and puts in the new ones.
 
 | Change | What it means |
 |---|---|
