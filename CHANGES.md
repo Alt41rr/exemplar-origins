@@ -1,6 +1,26 @@
 # Exemplar: Origins, full list of changes
 
-Everything added, changed and removed, up to December 30, 2026. Players need pack **2.1.0** to join.
+Everything added, changed and removed, up to January 2, 2027. Players need pack **2.1.1** to join.
+
+## Pack 2.1.1: more bosses, more dungeons, sorting
+
+Close Minecraft and let it update by itself, or run the installer again. Players need pack **2.1.1** to join.
+
+| Change | What it means |
+|---|---|
+| Bosses'Rise | Added. New bosses. |
+| Illager Invasion | Added. New illagers and new mansion rooms. |
+| Dungeons and Taverns | Added. New dungeons, taverns and other places. They only appear in land nobody has visited yet. |
+| Create Crafts & Additions | Added. Electric motors, alternators and wires for Create. |
+| Client Sort | Added. Sorts chests and your inventory. |
+| Tuff | Can be crafted: stone, cobblestone and quartz make 2 tuff. |
+| Schematicannon | Is allowed on the server again. |
+| All bosses | Harder. Every hit takes at least 10% of your max health, heavy hits 25%. Hits also shatter up to 25% of your armor and 20% of your max health for 15 seconds. At 75% health they slam the ground (jump!), at 50% they call guards that must die first, at 25% they rage. |
+| Revives | 3 per life. Sleeping through the night gives one back. |
+| Shark | Breathes on land for about 30 seconds, then loses 1 heart every 2 seconds. Its bite no longer hurts undead races, it heals them. |
+| Healing abilities | No longer hurt undead races. |
+| Myconoid | The helper villager of its ability can no longer be seen. |
+| Dragonborn ultimate | The dragon no longer flies away by itself. |
 
 ## Pack 2.1.0: new bosses, weapons and Farmer's Delight
 
